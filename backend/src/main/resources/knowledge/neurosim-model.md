@@ -1,0 +1,16 @@
+# How NeuroSim models the brain
+
+## Architecture
+NeuroSim is a multi-scale model. Level 1 is a spiking cortical microcircuit of Izhikevich neurons (regular-spiking pyramidal and fast-spiking interneurons) with AMPA and GABA-A synapses and optional STDP. Level 2 is a whole-brain neural-mass model of 15 regions — thalamus, sensory cortex, association cortex, dorsolateral PFC, orbitofrontal/vmPFC, anterior cingulate, insula, default-mode hub, motor cortex, hippocampus, amygdala, striatum, globus pallidus, hypothalamus and cerebellum — each a Wilson–Cowan E/I pair, coupled by a qualitative connectome with conduction delays and a Balloon–Windkessel BOLD model. Level 3 is a cognitive architecture: a latching attractor thought stream with global-workspace ignition, capacity-limited working memory with dopamine gating, a hippocampus with dentate pattern separation and CA3 pattern completion, an amygdala with separate extinction memory, an OpAL basal ganglia, a drift-diffusion decision model and a predictive-coding perception module.
+
+## How a thought forms in NeuroSim
+Each concept is an assembly with activity m and adaptation θ. Inputs to every concept are summed from senses (scaled by acetylcholine-driven sensory precision), PFC goals (scaled by PFC efficacy), working memory, hippocampal recall, amygdala threat and negativity bias, default-mode self-relevance and dopamine-driven reward seeking. Lateral inhibition selects one winner; when it exceeds the ignition threshold of 0.7 it becomes the conscious content and is recorded with its source (sensory, goal-directed, memory, emotional, associative, replay or dream). Adaptation ends it after about one second and an associated concept takes over.
+
+## Chemistry to function
+Effects are computed from neuromodulator levels: PFC efficacy is an inverted-U in dopamine, norepinephrine and cortisol and is reduced by adenosine and GABA excess; hippocampal efficacy is an inverted-U in cortisol; negativity bias rises with low serotonin and high cortisol; adaptation falls with low serotonin (making thoughts sticky); neural noise rises with adenosine, 5-HT2A agonism and low dopamine; 5-HT2A agonism flattens associations and lowers prior precision.
+
+## Metrics
+thoughtsPerMinute, meanDwellSec, distinctThoughts and transitionEntropyBits describe the stream of thought. ruminationIndex is the fraction of time conscious content has valence below −0.3. goalFocus is the fraction of task time spent on goal concepts. blankFraction counts moments with no conscious content (lapses). memoryProbeAccuracy is cued recall of 12 novel paired associates encoded at the run's hippocampal efficacy. dmnMinusPfc compares default-mode and prefrontal activity. neuralComplexityLZ is Lempel–Ziv complexity of the cortical signal. dominantCorticalFrequencyHz is the spectral peak.
+
+## Limitations
+NeuroSim is a hypothesis-generating toy model, not a brain emulation in the sense of whole-brain cellular simulation. Region weights are qualitative, parameters are hand-tuned to reproduce qualitative findings, and the concept vocabulary is small and hand-built. Results show how the proposed mechanisms interact; they are not predictions about any individual person and are not medical advice.
