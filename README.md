@@ -4,6 +4,8 @@ A Java/Spring Boot simulation engine and Angular UI for studying how thoughts fo
 
 See **[BLUEPRINT.md](BLUEPRINT.md)** for the architecture, the equations and the validation strategy.
 
+**Documentation explorer:** open [`docs/index.html`](docs/index.html) in a browser for the *Product Demo Guide* (stakeholders, 15-minute demo script) and the *Technical Deep Dive* (architects and developers, 35-minute demo script). Both have section navigation, search, remembered checklists and a presenter timer. Sources are in `docs/src/`; rebuild with `cd docs && npm install && npm run build`.
+
 ## Run it
 
 Requirements: Java 17+, Maven, Node 20+.

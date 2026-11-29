@@ -1,0 +1,13 @@
+{
+  "name": "neurosim-docs",
+  "private": true,
+  "type": "module",
+  "description": "Builds the NeuroSim documentation explorer (static HTML) from docs/src/*.md",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "katex": "^0.16.11",
+    "marked": "^15.0.0"
+  }
+}

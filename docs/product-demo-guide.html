@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroSim — Product Demo Guide</title>
+<link rel="stylesheet" href="assets/explorer.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('neurosim-docs-theme') || 'auto';</script>
+<script src="assets/explorer.js" defer></script>
+</head>
+<body class="doc-page">
+<header class="topbar">
+  <button class="menu" type="button" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">◉</span> NeuroSim <span>Docs</span></a>
+  <nav class="docnav"><a href="product-demo-guide.html" aria-current="page">Product Demo Guide</a><a href="technical-deep-dive.html">Technical Deep Dive</a></nav>
+  <div class="search"><input id="search" type="search" placeholder="Search this guide" autocomplete="off" aria-label="Search this guide"><kbd>/</kbd><span id="search-count"></span></div>
+  <button class="theme" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" aria-label="Sections">
+    <div class="side-head"><div class="side-kind">Product</div><div class="side-title">Product Demo Guide</div></div>
+    <nav class="toc"><ul class="toc-list"><li class="toc-item" data-id="what-neurosim-is"><span class="caret-space"></span><a href="#what-neurosim-is">What NeuroSim is</a></li><li class="toc-item" data-id="key-capabilities"><span class="caret-space"></span><a href="#key-capabilities">Key capabilities</a></li><li class="toc-item" data-id="use-cases"><span class="caret-space"></span><a href="#use-cases">Use cases</a></li><li class="toc-item" data-id="demo-setup-checklist"><span class="caret-space"></span><a href="#demo-setup-checklist">Demo setup checklist</a></li><li class="toc-item has-kids open" data-id="demo-script-15-minutes"><button class="caret" type="button" aria-label="Toggle subsections"></button><a href="#demo-script-15-minutes">Demo script (15 minutes)</a><ul><li class="toc-item" data-id="scene-1-the-hook"><a href="#scene-1-the-hook">Scene 1 · The hook<span class="toc-time">0:00–1:00</span></a></li><li class="toc-item" data-id="scene-2-a-mind-at-rest-vs-a-mind-at-work"><a href="#scene-2-a-mind-at-rest-vs-a-mind-at-work">Scene 2 · A mind at rest vs a mind at work<span class="toc-time">1:00–3:00</span></a></li><li class="toc-item" data-id="scene-3-stress-takes-the-wheel"><a href="#scene-3-stress-takes-the-wheel">Scene 3 · Stress takes the wheel<span class="toc-time">3:00–5:30</span></a></li><li class="toc-item" data-id="scene-4-change-one-molecule"><a href="#scene-4-change-one-molecule">Scene 4 · Change one molecule<span class="toc-time">5:30–7:30</span></a></li><li class="toc-item" data-id="scene-5-a-sleepless-night-and-coffee"><a href="#scene-5-a-sleepless-night-and-coffee">Scene 5 · A sleepless night, and coffee<span class="toc-time">7:30–9:30</span></a></li><li class="toc-item" data-id="scene-6-does-meditation-help-under-chronic-stress"><a href="#scene-6-does-meditation-help-under-chronic-stress">Scene 6 · Does meditation help under chronic stress?<span class="toc-time">9:30–12:00</span></a></li><li class="toc-item" data-id="scene-7-ask-the-ai-why"><a href="#scene-7-ask-the-ai-why">Scene 7 · Ask the AI why<span class="toc-time">12:00–14:00</span></a></li><li class="toc-item" data-id="scene-8-close"><a href="#scene-8-close">Scene 8 · Close<span class="toc-time">14:00–15:00</span></a></li></ul></li><li class="toc-item" data-id="anticipated-questions"><span class="caret-space"></span><a href="#anticipated-questions">Anticipated questions</a></li><li class="toc-item" data-id="positioning-and-honest-limits"><span class="caret-space"></span><a href="#positioning-and-honest-limits">Positioning and honest limits</a></li></ul></nav>
+    <div class="side-foot">Source: <code>docs/src/product-demo-guide.md</code></div>
+  </aside>
+  <div class="scrim"></div>
+  <main class="content">
+    <article>
+      <header class="doc-head">
+        <div class="eyebrow">Product documentation</div>
+        <h1>NeuroSim — Product Demo Guide</h1>
+        <p class="summary">What NeuroSim is, who it is for, and a timed 15-minute demo script with talk track.</p>
+        <div class="chips">
+          <span class="chip"><b>Audience</b> Stakeholders, customers and presenters</span>
+          <span class="chip"><b>Sections</b> 7</span>
+          <span class="chip"><b>Script</b> 8 timed segments</span>
+          <span class="chip"><b>Reading time</b> ~10 min</span>
+          <span class="chip"><b>Updated</b> 2026-11-29</span>
+        </div>
+      </header>
+      <h2 id="what-neurosim-is"><a class="anchor" href="#what-neurosim-is" aria-label="Link to this section">#</a>What NeuroSim is</h2>
+<p>NeuroSim is a brain-emulation lab: pick a situation (stress, a sleepless night, caffeine, alcohol, meditation) and watch an emulated brain think through it, thought by thought. It runs a minute of brain activity in under a second. An AI neuroscientist then explains each result, citing the research.</p>
+<p><strong>The problem it solves.</strong> What we know about how chemistry shapes thinking is scattered across neuroscience, psychology and pharmacology, and it is rarely seen working together. Experiments on people are slow and costly, and they can never change one molecule at a time. NeuroSim changes one variable and shows the effect on thought, memory and brain rhythm in seconds.</p>
+<p><strong>Who it is for.</strong> Researchers who want to test an idea before running a study. Educators and students who need to <em>see</em> how stress or sleep loss changes the mind. Product teams in mental wellbeing who want a mechanism-level story behind a feature. Anyone curious about where thoughts come from.</p>
+<p><strong>The one-line pitch:</strong> <em>Change the brain&#39;s chemistry, watch its thoughts change, and ask an AI why.</em></p>
+<h2 id="key-capabilities"><a class="anchor" href="#key-capabilities" aria-label="Link to this section">#</a>Key capabilities</h2>
+<p>Five screens cover the whole product. Each one answers a question a user actually asks.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>What you can do</th>
+<th>What you see</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Simulate</td>
+<td>Pick one of 20 situations, adjust 9 brain chemicals with sliders, run</td>
+<td>The stream of consciousness, colour-coded by mood; an animated brain map; chemistry over time; simulated brain scan (fMRI); brain rhythms</td>
+</tr>
+<tr>
+<td>Compare</td>
+<td>Run several situations side by side with the same random seed</td>
+<td>Every metric in one table, plus what the research predicts for each situation</td>
+</tr>
+<tr>
+<td>Experiments</td>
+<td>Run five classic lab experiments</td>
+<td>Fear learning and relapse, dopamine and risk-taking, expectation vs evidence in perception, firing neurons, split-second decisions</td>
+</tr>
+<tr>
+<td>Ask AI</td>
+<td>Ask questions about a run, or turn a question into an experiment</td>
+<td>A cited answer from a local AI model; an experiment design you can run with one click</td>
+</tr>
+<tr>
+<td>Blueprint</td>
+<td>Explore how the emulator maps onto the brain</td>
+<td>Architecture diagram, how a thought forms, brain-region-to-software map</td>
+</tr>
+</tbody></table></div>
+<p><strong>What makes it different</strong></p>
+<ul>
+<li><strong>Thoughts, not just signals.</strong> Most brain simulators stop at neurons or brain waves. NeuroSim also shows <em>what the brain is thinking about</em> and why each thought appeared: a sense, a goal, a memory, an emotion, or an association.</li>
+<li><strong>Cause and effect run both ways.</strong> A worrying thought raises stress hormones; the hormones then weaken focus and memory, which changes the next thought.</li>
+<li><strong>Checked against science.</strong> Every situation lists what the research predicts. 31 automated tests confirm the model still reproduces known findings.</li>
+<li><strong>Private by default.</strong> The AI runs on a local model, so questions and results never leave the machine.</li>
+</ul>
+<h2 id="use-cases"><a class="anchor" href="#use-cases" aria-label="Link to this section">#</a>Use cases</h2>
+<p>Pick the one or two rows that match your audience and lead with their example question.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Audience</th>
+<th>How they use NeuroSim</th>
+<th>Example question they can answer in a minute</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Researchers</td>
+<td>Test a mechanism before committing to a study; generate hypotheses with predicted outcomes</td>
+<td>&quot;If serotonin is restored but dopamine is not, does rumination resolve?&quot;</td>
+</tr>
+<tr>
+<td>Educators and students</td>
+<td>Show, not tell, how chemistry shapes attention, memory and mood</td>
+<td>&quot;Why do I forget things when I&#39;m stressed?&quot;</td>
+</tr>
+<tr>
+<td>Wellbeing product teams</td>
+<td>Ground features (focus, sleep, meditation) in a mechanism story</td>
+<td>&quot;Does meditation help someone who is chronically stressed, and does practice matter?&quot;</td>
+</tr>
+<tr>
+<td>Clinicians in training</td>
+<td>Explore research-level caricatures of depression, anxiety, ADHD and PTSD-like fear</td>
+<td>&quot;Why does fear come back after exposure therapy?&quot;</td>
+</tr>
+<tr>
+<td>Pharmacology learners</td>
+<td>See what a drug&#39;s receptor action does to thought, rhythm and memory</td>
+<td>&quot;What do caffeine, alcohol and psychedelics each change, and how?&quot;</td>
+</tr>
+</tbody></table></div>
+<p>For clinical audiences, say early that the profiles are research models, not diagnostic tools (see <em>Positioning and honest limits</em>).</p>
+<h2 id="demo-setup-checklist"><a class="anchor" href="#demo-setup-checklist" aria-label="Link to this section">#</a>Demo setup checklist</h2>
+<p>Start everything 10 minutes early. The first AI answer after a restart is the slowest, because the model has to load into memory.</p>
+<ul>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:0"> Start the Ollama app and check both models are installed: <code>ollama list</code> should show <code>qwen2.5:14b</code> and <code>nomic-embed-text</code></li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:1"> Start the backend: <code>cd backend &amp;&amp; java -jar target/neurosim-backend-0.1.0.jar</code> (wait for &quot;Started NeuroSimApplication&quot;, port 8090)</li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:2"> Start the frontend: <code>cd frontend &amp;&amp; npm start</code>, then open <a href="http://localhost:4200">http://localhost:4200</a></li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:3"> Pre-warm the AI: on Ask AI, ask &quot;How does a thought form?&quot; and wait for the answer (20–40 s the first time)</li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:4"> Check the AI badge reads <strong>Local model · qwen2.5:14b</strong> (not &quot;offline&quot;)</li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:5"> Keep <strong>Seed = 7</strong> and <strong>Duration = 60 s</strong> everywhere, so the numbers on screen match this script</li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:6"> Set browser zoom to 90% and full screen; silence notifications</li>
+<li class="task"><input type="checkbox" data-task="product-demo-guide.html:7"> Open a second tab with <a href="http://localhost:4200/?scenario=acute_stress&autorun">http://localhost:4200/?scenario=acute_stress&amp;autorun</a> as a backup for the stress scene</li>
+</ul>
+<p><strong>If something goes wrong</strong></p>
+<ul>
+<li>AI is slow or stuck: say &quot;the model is running on this laptop, not in the cloud&quot; and move on; come back to the answer later. Without the model, the same screen answers instantly from retrieved evidence.</li>
+<li>A run shows different numbers: check the seed is 7 and the duration is 60 s.</li>
+<li>The backend is down: restart it (about 5 seconds); the frontend keeps its state.</li>
+</ul>
+<h2 id="demo-script-15-minutes"><a class="anchor" href="#demo-script-15-minutes" aria-label="Link to this section">#</a>Demo script (15 minutes)</h2>
+<p>Seven scenes tell one story: a mind at rest, under pressure, chemically changed, sleepless, then helped by practice, and finally explained by AI. Every number below appears on screen with seed 7 and a 60-second run.</p>
+<h3 id="scene-1-the-hook" data-start="0" data-end="60"><a class="anchor" href="#scene-1-the-hook" aria-label="Link to this section">#</a>Scene 1 · The hook <span class="time">0:00–1:00</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Simulate tab. Situation: <em>Resting wakefulness</em>. Click <strong>Run simulation</strong>.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;This is an emulated brain sitting quietly for one minute. Each coloured block up here is one conscious thought: red is negative, teal is positive. We just simulated a minute of a brain thinking, in under a second.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> the Stream of consciousness bar and its source counts (sensory, associative, memory, emotional).</p>
+<h3 id="scene-2-a-mind-at-rest-vs-a-mind-at-work" data-start="60" data-end="180"><a class="anchor" href="#scene-2-a-mind-at-rest-vs-a-mind-at-work" aria-label="Link to this section">#</a>Scene 2 · A mind at rest vs a mind at work <span class="time">1:00–3:00</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Hover a few thought blocks to show each one&#39;s source. Then switch to <em>Focused problem solving</em> and run.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;At rest the mind wanders: 12 different thoughts in a minute, each lasting about 1.3 seconds, drifting through memories and feelings. Now give it a math problem. 96% of the time it stays on the task. Watch the orange cues on the top row: an email, some music, a friend. Each one pulls attention for a moment, then the goal wins back.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> the Goal focus card (96%); the top row of cues; the blue task blocks.</p>
+<h3 id="scene-3-stress-takes-the-wheel" data-start="180" data-end="330"><a class="anchor" href="#scene-3-stress-takes-the-wheel" aria-label="Link to this section">#</a>Scene 3 · Stress takes the wheel <span class="time">3:00–5:30</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Situation: <em>Acute stress (deadline + boss)</em>. Run.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;Same task, but now a deadline lands at 10 seconds and the boss at 25. Watch noradrenaline (the green line) spike, and cortisol climb slowly behind it. The brain&#39;s control centre loses its grip: the blue line in Functional state is prefrontal control, and it falls. Look at the thoughts after 10 seconds: failure, embarrassment. Goal focus collapses from 96% to 26%. Working memory shrinks to about 2 slots. In a memory test, this brain recalls only 58% of new information.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> the red shaded threat band in the Neuromodulators chart; the thought stream turning red; cards for Goal focus (26%), WM capacity (2.09), Memory probe (58%).</p>
+<h3 id="scene-4-change-one-molecule" data-start="330" data-end="450"><a class="anchor" href="#scene-4-change-one-molecule" aria-label="Link to this section">#</a>Scene 4 · Change one molecule <span class="time">5:30–7:30</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Situation: <em>Depression-like profile</em>. Run. Then drag <strong>Serotonin</strong> to 1.00, watch the predicted-effects panel update, and run again.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;This profile has low serotonin and dopamine. 92% of the time it&#39;s stuck on negative thoughts, each lasting 3 seconds instead of 1.3: the thoughts are sticky. Now restore only serotonin. Rumination drops to 59%, and thoughts move at a normal pace again. We tried restoring only dopamine too: it doesn&#39;t help. That&#39;s a testable hypothesis, produced in under a minute.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> the Negativity bias and Thought fatigue bars moving as you drag; Rumination 92% → 59%; Dwell per thought 3.06 s → 1.36 s.</p>
+<h3 id="scene-5-a-sleepless-night-and-coffee" data-start="450" data-end="570"><a class="anchor" href="#scene-5-a-sleepless-night-and-coffee" aria-label="Link to this section">#</a>Scene 5 · A sleepless night, and coffee <span class="time">7:30–9:30</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Compare tab. Untick everything, then tick <em>Focused problem solving</em>, <em>24 h sleep deprivation</em> and <em>Sleep deprivation + caffeine</em>. Run comparison. Pick the metric <strong>Lapses</strong>, then <strong>Cortical rhythm</strong>.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;After a sleepless night the mind goes blank 21% of the time: attentional lapses, exactly what sleep labs measure. Brain rhythm slows from 14.7 to 6.8 Hz. Add caffeine, which blocks the sleep-pressure molecule adenosine, and lapses fall to 5%.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> the Lapses bars (4%, 21%, 5%); Cortical rhythm; the <em>What the literature predicts</em> panel underneath.</p>
+<h3 id="scene-6-does-meditation-help-under-chronic-stress" data-start="570" data-end="720"><a class="anchor" href="#scene-6-does-meditation-help-under-chronic-stress" aria-label="Link to this section">#</a>Scene 6 · Does meditation help under chronic stress? <span class="time">9:30–12:00</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Still on Compare. Tick <em>Chronic stress, sitting quietly</em>, <em>Meditation during chronic stress</em> and <em>Experienced meditator under chronic stress</em>. Run. Show <strong>Rumination</strong>, then <strong>Goal focus</strong>, then <strong>Wandering noticed</strong>.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;Three people with the same stressful life and the same intrusive worries. Sitting idle: 98% rumination. A beginner meditating: barely better, 94%, because stress has taken the brain&#39;s control centre offline. An experienced meditator: 46%. Their attention stays on the breath 48% of the time instead of 4%. They notice their mind wandering about 10 times a minute and bring it back. Practice is what makes meditation work under stress.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> Rumination bars (98%, 94%, 46%); Goal focus (4% vs 48%); Wandering noticed (0 vs 10).</p>
+<h3 id="scene-7-ask-the-ai-why" data-start="720" data-end="840"><a class="anchor" href="#scene-7-ask-the-ai-why" aria-label="Link to this section">#</a>Scene 7 · Ask the AI why <span class="time">12:00–14:00</span></h3>
+<p class="cue cue-do"><strong>Do:</strong> Simulate tab. Run <em>Experienced meditator under chronic stress</em>, then click <strong>Ask the AI neuroscientist about this run</strong>. While it answers, open &quot;sources retrieved&quot;.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;The AI reads this run&#39;s numbers, retrieves passages from a curated neuroscience library and writes an explanation with citations. It runs on a model on this laptop, so nothing leaves the machine. It also separates what the model did from what studies show in people.&quot;</p>
+<p class="cue cue-point-at"><strong>Point at:</strong> the badge <em>Local model · qwen2.5:14b</em>; the citation numbers like [2] in the answer; the expanded sources.</p>
+<h3 id="scene-8-close" data-start="840" data-end="900"><a class="anchor" href="#scene-8-close" aria-label="Link to this section">#</a>Scene 8 · Close <span class="time">14:00–15:00</span></h3>
+<p class="cue cue-say"><strong>Say:</strong> &quot;In 15 minutes we changed stress, sleep, chemistry and practice, and watched thoughts change, with the research alongside. NeuroSim is a tool for exploring mechanisms and forming hypotheses, not a diagnostic. Where would you like to point it next?&quot;</p>
+<p class="cue cue-do"><strong>Do:</strong> Leave the Blueprint tab on screen for questions.</p>
+<h2 id="anticipated-questions"><a class="anchor" href="#anticipated-questions" aria-label="Link to this section">#</a>Anticipated questions</h2>
+<p>Keep answers short, and offer to show rather than tell: most answers are one click away.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Suggested answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Is this a real human brain?</td>
+<td>No. A human brain has about 86 billion neurons and its full wiring is unknown. NeuroSim links three established kinds of brain model so chemistry, rhythms and thoughts interact. It is built for exploring mechanisms.</td>
+</tr>
+<tr>
+<td>How do you know the results are right?</td>
+<td>Each situation lists what research predicts, and 31 automated tests check the model still reproduces known findings: stress harms focus, sleep loss causes lapses, practice helps meditation. The directions are solid; the exact percentages are illustrative.</td>
+</tr>
+<tr>
+<td>Can it diagnose me or predict my behaviour?</td>
+<td>No. The clinical-like profiles are research caricatures, not diagnostic tools, and the AI is told to say so.</td>
+</tr>
+<tr>
+<td>Where does the AI get its answers?</td>
+<td>From a curated library of neuroscience notes with references. It must cite them and keep model results separate from human evidence.</td>
+</tr>
+<tr>
+<td>Does my data leave the machine?</td>
+<td>No. The AI model runs locally through Ollama. A cloud model (Claude) is an optional setting.</td>
+</tr>
+<tr>
+<td>Can we add our own situation, for example a new drug or a workplace scenario?</td>
+<td>Yes. A situation is a chemistry profile plus a timeline of events; developers add one in a few lines.</td>
+</tr>
+<tr>
+<td>Why do numbers differ between runs?</td>
+<td>Brains are noisy, so the model is too. The seed fixes the randomness; comparisons use the same seed so only the situation differs.</td>
+</tr>
+<tr>
+<td>How fast is it?</td>
+<td>A 60-second brain runs in roughly 0.3–0.7 seconds on a laptop. AI answers take 15–40 seconds on the local model.</td>
+</tr>
+</tbody></table></div>
+<h2 id="positioning-and-honest-limits"><a class="anchor" href="#positioning-and-honest-limits" aria-label="Link to this section">#</a>Positioning and honest limits</h2>
+<p>Say the limits before the audience asks; it makes the strengths more credible.</p>
+<p><strong>Say it like this:</strong> &quot;NeuroSim is a mechanism explorer. It shows how known brain processes interact, so you can form and test hypotheses fast. It is not a replica of a person, and it does not diagnose anyone.&quot;</p>
+<ul>
+<li><strong>Simplified by design.</strong> 15 brain regions, 34 concepts and 9 chemicals: enough to show the mechanisms, far fewer than a real brain.</li>
+<li><strong>Directions are reliable; magnitudes are illustrative.</strong> The model is tuned to reproduce the <em>direction</em> of published findings, not fitted to a dataset. Present percentages as &quot;in the model&quot;.</li>
+<li><strong>Clinical profiles are caricatures.</strong> Depression, anxiety and ADHD are not caused by a single chemical. The profiles explore mechanisms, nothing more.</li>
+<li><strong>The AI can make small mistakes.</strong> The local model occasionally mis-states a detail or misplaces a citation. The sources are always shown so claims can be checked.</li>
+<li><strong>Not medical advice.</strong> The app&#39;s footer says so, and the AI is instructed to refer personal health questions to a clinician.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="index.html"><span>Back to</span>Docs home</a>
+      <a class="next" href="technical-deep-dive.html"><span>Next</span>Technical Deep Dive</a>
+    </nav>
+  </main>
+</div>
+<div class="presenter" id="presenter" hidden>
+  <div class="p-row"><span class="p-label">Presenter timer</span><button class="p-close" type="button" aria-label="Close presenter timer">×</button></div>
+  <div class="p-clock" id="p-clock">0:00</div>
+  <div class="p-scene" id="p-scene">Press start when you begin</div>
+  <div class="p-next" id="p-next"></div>
+  <div class="p-bar"><div id="p-progress"></div></div>
+  <div class="p-row"><button id="p-start" type="button">Start</button><button id="p-reset" type="button">Reset</button><label><input id="p-follow" type="checkbox" checked> follow</label></div>
+</div>
+<button class="presenter-toggle" type="button" id="presenter-toggle">◷ Presenter timer</button>
+</body>
+</html>

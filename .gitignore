@@ -7,3 +7,4 @@ frontend/.angular/
 .env
 .vscode/
 .idea/
+docs/node_modules/

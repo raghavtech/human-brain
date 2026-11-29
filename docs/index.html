@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroSim Docs</title>
+<link rel="stylesheet" href="assets/explorer.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('neurosim-docs-theme') || 'auto';</script>
+<script src="assets/explorer.js" defer></script>
+</head>
+<body class="home-page">
+<header class="topbar">
+  <button class="menu" type="button" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">◉</span> NeuroSim <span>Docs</span></a>
+  <nav class="docnav"><a href="product-demo-guide.html">Product Demo Guide</a><a href="technical-deep-dive.html">Technical Deep Dive</a></nav>
+  <div class="search-spacer"></div>
+  <button class="theme" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">◐</button>
+</header>
+<main class="home">
+  <section class="hero">
+    <div class="eyebrow">NeuroSim documentation</div>
+    <h1>Demo and understand the brain-emulation lab</h1>
+    <p>NeuroSim emulates a brain at three linked levels (spiking neurons, a 15-region whole-brain model and a thought stream) coupled through brain chemistry, with a local AI that explains each run. Pick the guide for your audience.</p>
+  </section>
+  <section class="cards">
+  <a class="card" href="product-demo-guide.html">
+    <div class="eyebrow">Product</div>
+    <h2>Product Demo Guide</h2>
+    <p>What NeuroSim is, who it is for, and a timed 15-minute demo script with talk track.</p>
+    <div class="card-meta"><span><b>For</b> Stakeholders, customers and presenters</span><span>~10 min read</span></div>
+    <ol><li>What NeuroSim is</li><li>Key capabilities</li><li>Use cases</li><li>Demo setup checklist</li><li>Demo script (15 minutes)</li><li>Anticipated questions</li><li>Positioning and honest limits</li></ol>
+    <span class="open">Open guide →</span>
+  </a>
+  <a class="card" href="technical-deep-dive.html">
+    <div class="eyebrow">Technical</div>
+    <h2>Technical Deep Dive</h2>
+    <p>Architecture, models and equations, data flow, AI/RAG design, API, quality strategy, extension points, runbook and a 35-minute technical demo script.</p>
+    <div class="card-meta"><span><b>For</b> Technical architects and developers</span><span>~18 min read</span></div>
+    <ol><li>System overview</li><li>The simulation model</li><li>Runtime data flow: one 10 ms tick</li><li>AI and RAG subsystem</li><li>REST API reference</li><li>Quality strategy</li><li>Extending NeuroSim</li><li>Design decisions, trade-offs and roadmap</li><li>Runbook</li><li>Technical demo script (35 minutes)</li></ol>
+    <span class="open">Open guide →</span>
+  </a></section>
+  <section class="home-foot">
+    <p>These pages are generated from <code>docs/src/*.md</code>. To rebuild after editing: <code>cd docs &amp;&amp; npm install &amp;&amp; npm run build</code>. The product itself: <code>README.md</code> and <code>BLUEPRINT.md</code> at the repository root.</p>
+  </section>
+</main>
+</body>
+</html>

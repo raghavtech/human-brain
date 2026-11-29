@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroSim — Technical Deep Dive</title>
+<link rel="stylesheet" href="assets/explorer.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('neurosim-docs-theme') || 'auto';</script>
+<script src="assets/explorer.js" defer></script>
+</head>
+<body class="doc-page">
+<header class="topbar">
+  <button class="menu" type="button" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">◉</span> NeuroSim <span>Docs</span></a>
+  <nav class="docnav"><a href="product-demo-guide.html">Product Demo Guide</a><a href="technical-deep-dive.html" aria-current="page">Technical Deep Dive</a></nav>
+  <div class="search"><input id="search" type="search" placeholder="Search this guide" autocomplete="off" aria-label="Search this guide"><kbd>/</kbd><span id="search-count"></span></div>
+  <button class="theme" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" aria-label="Sections">
+    <div class="side-head"><div class="side-kind">Technical</div><div class="side-title">Technical Deep Dive</div></div>
+    <nav class="toc"><ul class="toc-list"><li class="toc-item" data-id="system-overview"><span class="caret-space"></span><a href="#system-overview">System overview</a></li><li class="toc-item" data-id="the-simulation-model"><span class="caret-space"></span><a href="#the-simulation-model">The simulation model</a></li><li class="toc-item" data-id="runtime-data-flow-one-10-ms-tick"><span class="caret-space"></span><a href="#runtime-data-flow-one-10-ms-tick">Runtime data flow: one 10 ms tick</a></li><li class="toc-item" data-id="ai-and-rag-subsystem"><span class="caret-space"></span><a href="#ai-and-rag-subsystem">AI and RAG subsystem</a></li><li class="toc-item" data-id="rest-api-reference"><span class="caret-space"></span><a href="#rest-api-reference">REST API reference</a></li><li class="toc-item" data-id="quality-strategy"><span class="caret-space"></span><a href="#quality-strategy">Quality strategy</a></li><li class="toc-item" data-id="extending-neurosim"><span class="caret-space"></span><a href="#extending-neurosim">Extending NeuroSim</a></li><li class="toc-item" data-id="design-decisions-trade-offs-and-roadmap"><span class="caret-space"></span><a href="#design-decisions-trade-offs-and-roadmap">Design decisions, trade-offs and roadmap</a></li><li class="toc-item" data-id="runbook"><span class="caret-space"></span><a href="#runbook">Runbook</a></li><li class="toc-item has-kids open" data-id="technical-demo-script-35-minutes"><button class="caret" type="button" aria-label="Toggle subsections"></button><a href="#technical-demo-script-35-minutes">Technical demo script (35 minutes)</a><ul><li class="toc-item" data-id="1-the-product-in-one-run"><a href="#1-the-product-in-one-run">1 · The product in one run<span class="toc-time">0:00–3:00</span></a></li><li class="toc-item" data-id="2-architecture"><a href="#2-architecture">2 · Architecture<span class="toc-time">3:00–8:00</span></a></li><li class="toc-item" data-id="3-how-a-thought-forms"><a href="#3-how-a-thought-forms">3 · How a thought forms<span class="toc-time">8:00–14:00</span></a></li><li class="toc-item" data-id="4-chemistry-to-function"><a href="#4-chemistry-to-function">4 · Chemistry to function<span class="toc-time">14:00–18:00</span></a></li><li class="toc-item" data-id="5-rhythms-and-spikes"><a href="#5-rhythms-and-spikes">5 · Rhythms and spikes<span class="toc-time">18:00–22:00</span></a></li><li class="toc-item" data-id="6-ai-and-rag"><a href="#6-ai-and-rag">6 · AI and RAG<span class="toc-time">22:00–28:00</span></a></li><li class="toc-item" data-id="7-how-we-know-it-s-right"><a href="#7-how-we-know-it-s-right">7 · How we know it's right<span class="toc-time">28:00–32:00</span></a></li><li class="toc-item" data-id="8-extending-it-then-q-a"><a href="#8-extending-it-then-q-a">8 · Extending it, then Q&amp;A<span class="toc-time">32:00–35:00+</span></a></li></ul></li></ul></nav>
+    <div class="side-foot">Source: <code>docs/src/technical-deep-dive.md</code></div>
+  </aside>
+  <div class="scrim"></div>
+  <main class="content">
+    <article>
+      <header class="doc-head">
+        <div class="eyebrow">Technical documentation</div>
+        <h1>NeuroSim — Technical Deep Dive</h1>
+        <p class="summary">Architecture, models and equations, data flow, AI/RAG design, API, quality strategy, extension points, runbook and a 35-minute technical demo script.</p>
+        <div class="chips">
+          <span class="chip"><b>Audience</b> Technical architects and developers</span>
+          <span class="chip"><b>Sections</b> 10</span>
+          <span class="chip"><b>Script</b> 8 timed segments</span>
+          <span class="chip"><b>Reading time</b> ~18 min</span>
+          <span class="chip"><b>Updated</b> 2026-11-29</span>
+        </div>
+      </header>
+      <h2 id="system-overview"><a class="anchor" href="#system-overview" aria-label="Link to this section">#</a>System overview</h2>
+<p>NeuroSim is a two-tier app. A stateless Java 17 / Spring Boot 3.3 service holds the simulation engine and the AI layer; an Angular 22 single-page app renders results. Local Ollama models serve generation and embeddings. There is no database: every simulation is computed on request from a scenario, a seed and optional overrides, so results are reproducible by construction.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+<th>Responsibility</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UI</td>
+<td>Angular 22, standalone components, signals (zoneless), hand-built SVG/canvas charts</td>
+<td>Five pages; no chart libraries</td>
+<td><code>frontend/src/app</code></td>
+</tr>
+<tr>
+<td>API</td>
+<td>Spring Web MVC, Jackson</td>
+<td>REST endpoints, input validation, CORS for <code>:4200</code></td>
+<td><code>api/</code></td>
+</tr>
+<tr>
+<td>Simulation engine</td>
+<td>Plain Java, no dependencies</td>
+<td>Three model levels + neuromodulators, scenarios, experiments</td>
+<td><code>math/</code> <code>neuromod/</code> <code>neuron/</code> <code>synapse/</code> <code>circuit/</code> <code>mass/</code> <code>cognition/</code> <code>brain/</code> <code>experiment/</code></td>
+</tr>
+<tr>
+<td>AI / RAG</td>
+<td>java.net.http + Jackson; Anthropic Java SDK 3.3.0 (optional)</td>
+<td>Hybrid retrieval, LLM providers, metric interpretation</td>
+<td><code>rag/</code> <code>ai/</code></td>
+</tr>
+<tr>
+<td>Models</td>
+<td>Ollama: <code>qwen2.5:14b</code>, <code>nomic-embed-text</code></td>
+<td>Generation (incl. JSON-schema constrained), 768-dim embeddings</td>
+<td>external process, <code>:11434</code></td>
+</tr>
+</tbody></table></div>
+<p>Scale: about 5,700 lines across 43 Java main, 3 Java test and 15 TypeScript source files, plus 12 knowledge-base documents. Ports: backend <code>8090</code>, frontend dev server <code>4200</code> (proxies <code>/api</code>). The diagram below shows how the parts call each other.</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 644" role="img" aria-label="One stateless request runs three coupled model levels; local AI explains it" font-size="13"><defs><marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--cds-chart-axis)"></path></marker></defs><text x="24" y="30" font-size="15" font-weight="600" fill="var(--cds-text-primary)">One stateless request runs three coupled model levels; local AI explains it</text><g><rect x="200" y="52" width="360" height="56" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="380" y="76" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Angular 22 SPA · :4200</text><text x="380" y="94" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">5 pages · signals · hand-built SVG and canvas charts</text></g><g><rect x="200" y="140" width="360" height="56" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="380" y="164" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Spring Boot REST API · :8090</text><text x="380" y="182" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">simulation · experiment · AI controllers · validation</text></g><text x="184" y="162" text-anchor="end" font-size="11.5" fill="var(--cds-text-secondary)">stateless · seeded</text><text x="184" y="178" text-anchor="end" font-size="11.5" fill="var(--cds-text-secondary)">no database</text><g><rect x="24" y="228" width="428" height="296" rx="10" fill="var(--cds-chart-reference-tint)" stroke="var(--cds-chart-axis)" stroke-width="1"></rect><text x="40" y="250" font-weight="600" fill="var(--cds-text-primary)">Simulation engine (plain Java, no dependencies)</text><g><rect x="40" y="264" width="396" height="56" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="238" y="288" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Brain orchestrator · 10 ms tick</text><text x="238" y="306" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">environment → bias → thought → chemistry → neural mass</text></g><g><rect x="40" y="340" width="124" height="88" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="102" y="364" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">L3 Cognition</text><text x="102" y="382" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">thought stream</text><text x="102" y="398" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">memory · emotion</text><text x="102" y="414" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">decisions</text></g><g><rect x="176" y="340" width="124" height="88" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="238" y="364" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">L2 Neural mass</text><text x="238" y="382" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">15 regions</text><text x="238" y="398" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">connectome</text><text x="238" y="414" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">rhythms · fMRI</text></g><g><rect x="312" y="340" width="124" height="88" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="374" y="364" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">L1 Spiking</text><text x="374" y="382" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">Izhikevich</text><text x="374" y="398" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">STDP learning</text><text x="374" y="414" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">rasters · LFP</text></g><g><rect x="40" y="448" width="396" height="60" rx="8" fill="var(--cds-chart-categorical-1)" fill-opacity="0.12" stroke="var(--cds-chart-categorical-1)" stroke-width="2"></rect><text x="238" y="472" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Neuromodulators → Effects</text><text x="238" y="490" text-anchor="middle" font-size="11.5" fill="var(--cds-text-primary)">9 chemicals set gain, noise and PFC / memory efficacy</text></g></g><g><rect x="476" y="228" width="260" height="296" rx="10" fill="var(--cds-chart-reference-tint)" stroke="var(--cds-chart-axis)" stroke-width="1"></rect><text x="492" y="250" font-weight="600" fill="var(--cds-text-primary)">AI and RAG</text><g><rect x="492" y="264" width="228" height="72" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="606" y="288" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">NeuroAdvisor</text><text x="606" y="306" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">grounded prompt · [n] citations</text><text x="606" y="322" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">validate() · offline fallback</text></g><g><rect x="492" y="352" width="228" height="72" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="606" y="376" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">HybridRetriever</text><text x="606" y="394" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">BM25 · TF-IDF · embeddings</text><text x="606" y="410" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">RRF fusion · MMR diversity</text></g><g><rect x="492" y="440" width="228" height="68" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="606" y="464" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Knowledge base</text><text x="606" y="482" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">12 docs · 57 chunks</text><text x="606" y="498" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">indexed at start-up</text></g></g><g><rect x="476" y="556" width="124" height="72" rx="8" fill="none" fill-opacity="1" stroke="var(--cds-chart-axis)" stroke-width="1.25"></rect><text x="538" y="580" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Ollama (local)</text><text x="538" y="598" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">qwen2.5:14b</text><text x="538" y="614" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">nomic-embed-text</text></g><g><rect x="612" y="556" width="124" height="72" rx="8" fill="none" stroke="var(--cds-chart-axis)" stroke-width="1.25" stroke-dasharray="5 4"></rect><text x="674" y="580" text-anchor="middle" font-weight="600" fill="var(--cds-text-primary)">Claude API</text><text x="674" y="598" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">optional</text><text x="674" y="614" text-anchor="middle" font-size="11.5" fill="var(--cds-text-secondary)">provider=claude</text></g><g fill="none" stroke="var(--cds-chart-axis)" stroke-width="1.25"><path d="M380 108V140" marker-end="url(#arch-arrow)"></path><path d="M238 196V228" marker-end="url(#arch-arrow)"></path><path d="M540 196V212H606V228" marker-end="url(#arch-arrow)"></path><path d="M102 320V340" marker-end="url(#arch-arrow)"></path><path d="M238 320V340" marker-end="url(#arch-arrow)"></path><path d="M374 320V340" marker-end="url(#arch-arrow)"></path><path d="M102 428V448" marker-start="url(#arch-arrow)" marker-end="url(#arch-arrow)"></path><path d="M238 428V448" marker-start="url(#arch-arrow)" marker-end="url(#arch-arrow)"></path><path d="M374 428V448" marker-start="url(#arch-arrow)" marker-end="url(#arch-arrow)"></path><path d="M606 336V352" marker-end="url(#arch-arrow)"></path><path d="M606 424V440" marker-end="url(#arch-arrow)"></path><path d="M538 524V556" marker-end="url(#arch-arrow)"></path><path d="M674 524V556" stroke-dasharray="5 4" marker-end="url(#arch-arrow)"></path></g><text x="388" y="128" font-size="11.5" fill="var(--cds-text-secondary)">REST /api (dev proxy)</text><text x="246" y="218" font-size="11.5" fill="var(--cds-text-secondary)">/api/simulate</text><text x="614" y="222" font-size="11.5" fill="var(--cds-text-secondary)">/api/ai/*</text></svg>
+<figcaption>NeuroSim architecture · 2 tiers, 3 model levels, local models</figcaption></figure>
+
+<p>The neuromodulator layer (highlighted) is the only coupling between levels: each level reads <code>Effects</code>, and threat, reward and novelty from cognition flow back into the chemistry. The AI side never calls the engine; it receives a run&#39;s metrics from the UI.</p>
+<h2 id="the-simulation-model"><a class="anchor" href="#the-simulation-model" aria-label="Link to this section">#</a>The simulation model</h2>
+<p>Three levels of brain model run at their own time steps and are coupled through one shared neuromodulator layer. Every chemistry-to-function assumption lives in one file, <code>neuromod/Effects.java</code>, so it can be reviewed in one place.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Model</th>
+<th>Time step</th>
+<th>Key classes</th>
+<th>Outputs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Neuromodulators</td>
+<td>First-order kinetics to set points + event-driven release; Borbély sleep pressure</td>
+<td>10 ms</td>
+<td><code>NeuromodulatorSystem</code>, <code>Effects</code></td>
+<td>9 chemical levels → 14 functional effects</td>
+</tr>
+<tr>
+<td>1 · Spiking microcircuit</td>
+<td>Izhikevich neurons (80% RS, 20% FS), exponential synapses, STDP, DA three-factor learning</td>
+<td>1 ms</td>
+<td><code>IzhikevichPopulation</code>, <code>Projection</code>, <code>CorticalColumn</code></td>
+<td>Rasters, rates, LFP spectrum, synchrony</td>
+</tr>
+<tr>
+<td>2 · Whole-brain neural mass</td>
+<td>15 Wilson–Cowan E/I nodes, connectome with conduction delays, Balloon–Windkessel BOLD</td>
+<td>0.5 ms</td>
+<td><code>WholeBrainModel</code>, <code>Connectome</code>, <code>BalloonBold</code></td>
+<td>Region activity, band power, functional connectivity, BOLD</td>
+</tr>
+<tr>
+<td>3 · Cognition</td>
+<td>Latching attractors + ignition; working memory; hippocampus; amygdala; basal ganglia; DDM; predictive coding</td>
+<td>10 ms</td>
+<td><code>ThoughtStream</code>, <code>WorkingMemory</code>, <code>Hippocampus</code>, <code>Amygdala</code>, <code>BasalGanglia</code>, <code>DriftDiffusion</code>, <code>PredictiveCoder</code></td>
+<td>Thought events with sources, WM, memory, metrics</td>
+</tr>
+</tbody></table></div>
+<p><strong>Thought formation</strong> is the core idea. Each concept k is an assembly with activity m and adaptation θ. Max-based lateral inhibition lets one win; adaptation makes it tire after about a second, and the next most associated or biased concept takes over (latching dynamics):</p>
+<div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>τ</mi><mi>m</mi></msub><msub><mover accent="true"><mi>m</mi><mo>˙</mo></mover><mi>k</mi></msub><mo>=</mo><mo>−</mo><msub><mi>m</mi><mi>k</mi></msub><mo>+</mo><mi>σ</mi><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mi>β</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">[</mo><mi>g</mi><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>w</mi><mi>s</mi></msub><msub><mi>m</mi><mi>k</mi></msub><mo>+</mo><msub><mi>w</mi><mi>a</mi></msub><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>j</mi></msub><msubsup><mi>A</mi><mrow><mi>k</mi><mi>j</mi></mrow><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><msub><mi>m</mi><mi>j</mi></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>w</mi><mi>i</mi></msub><msub><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mi>j</mi><mo mathvariant="normal">≠</mo><mi>k</mi></mrow></msub><msub><mi>m</mi><mi>j</mi></msub><mo>−</mo><msub><mi>θ</mi><mi>k</mi></msub><mo>+</mo><mi>b</mi><mo>+</mo><msub><mi>I</mi><mi>k</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">]</mo><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mo>+</mo><mi>ξ</mi></mstyle></mrow><annotation encoding="application/x-tex">\tau_m \dot m_k = -m_k + \sigma\Big(\beta\big[g\,(w_s m_k + w_a \textstyle\sum_j A&#x27;_{kj} m_j) - w_i \max_{j\neq k} m_j - \theta_k + b + I_k - x_0\big]\Big) + \xi</annotation></semantics></math></span></div>
+<div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>τ</mi><mi>a</mi></msub><msub><mover accent="true"><mi>θ</mi><mo>˙</mo></mover><mi>k</mi></msub><mo>=</mo><mo>−</mo><msub><mi>θ</mi><mi>k</mi></msub><mo>+</mo><mi>α</mi><mo>⋅</mo><mtext>adapt</mtext><mo>⋅</mo><msub><mi>m</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\tau_a \dot\theta_k = -\theta_k + \alpha \cdot \text{adapt}\cdot m_k</annotation></semantics></math></span></div>
+<p>A concept above 0.7 <em>ignites</em> and becomes conscious content (global workspace); hysteresis holds it until it falls below 0.45. The bias I_k sums senses (× sensory precision), PFC goals (× efficacy^1.5 × attention training), working memory, hippocampal recall, negativity bias, learned fear, default-mode self-relevance and dopamine reward-seeking.</p>
+<p><strong>Whole-brain node</strong> (per region, with delays d_ij and region-specific gain g):</p>
+<div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>τ</mi><mi>E</mi></msub><msub><mover accent="true"><mi>E</mi><mo>˙</mo></mover><mi>i</mi></msub><mo>=</mo><mo>−</mo><msub><mi>E</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>E</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>S</mi><mi>E</mi></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>c</mi><mn>1</mn></msub><msub><mi>E</mi><mi>i</mi></msub><mo>−</mo><msub><mi>c</mi><mn>2</mn></msub><msub><mi>I</mi><mi>i</mi></msub><mtext> </mtext><mi>γ</mi><mo>+</mo><msub><mi>g</mi><mi>i</mi></msub><mtext> </mtext><mo stretchy="false">(</mo><mi>G</mi><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>j</mi></msub><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>E</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mo>+</mo><mi>P</mi><mo>+</mo><msub><mi>u</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><mi>ξ</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\tau_E \dot E_i = -E_i + (1-E_i)\,S_E\big(c_1E_i - c_2 I_i\,\gamma + g_i\,(G\textstyle\sum_j C_{ij}E_j(t-d_{ij}) + P + u_i) + \xi\big)</annotation></semantics></math></span></div>
+<p>The baseline drive sits just inside the Wilson–Cowan limit cycle, so rest oscillates in the alpha range (12.7 Hz), engagement shifts to beta (14.7 Hz) and sleep pressure or sedation slow it to theta (6.8 Hz).</p>
+<p><strong>Chemistry to function</strong> uses Gaussian inverted-U curves, U(x) = exp(−(x − x*)² / 2w²): PFC efficacy = U(DA) · U(NE) · U(cortisol), reduced by adenosine and GABA excess; hippocampal efficacy = U(cortisol) · sleep and GABA penalties; low serotonin lowers adaptation (sticky thoughts) and raises negativity bias.</p>
+<h2 id="runtime-data-flow-one-10-ms-tick"><a class="anchor" href="#runtime-data-flow-one-10-ms-tick" aria-label="Link to this section">#</a>Runtime data flow: one 10 ms tick</h2>
+<p><code>Brain.run(durationSec)</code> loops over cognitive ticks. Each tick runs six steps, and the last step feeds the first step of the next tick, closing the thought ↔ chemistry loop.</p>
+<ol>
+<li><strong>Environment snapshot.</strong> <code>Environment.at(t)</code> returns active cues, threat level, task demand and goals, reward concepts and the awake/asleep flag.</li>
+<li><strong>Bias assembly.</strong> A bias I_k is computed for each of 34 concepts from senses, goals, working memory, recall, emotion, default-mode drive and dopamine. Traits apply here: <code>attentionTraining</code> scales the goal bias, and a return impulse decays from the last meta-awareness noticing. During sleep, hippocampal replay injects stored episodes.</li>
+<li><strong>Thought step.</strong> <code>ThoughtStream.step()</code> integrates m and θ and returns the conscious concept or −1.</li>
+<li><strong>Ignition events</strong> (only when content changes):<ol>
+<li>working-memory gating (<code>WorkingMemory.offer</code>)</li>
+<li>hippocampal encoding of the (previous, current) pair and cued recall that biases associates</li>
+<li>amygdala appraisal → thought-driven threat</li>
+<li>reward check → reward-prediction error (RPE)</li>
+<li>meta-awareness monitor: when off-task longer than 4 / metaAwareness seconds, it releases the current thought and pulses the goal</li>
+</ol>
+</li>
+<li><strong>Chemistry.</strong> <code>NeuromodulatorSystem.step(dt, rpe, threat, novelty, awake)</code> updates the 9 levels and recomputes <code>Effects</code>.</li>
+<li><strong>Neural mass.</strong> Region drives are derived from cognition (cues → thalamus and sensory cortex, task → PFC and ACC, threat → amygdala and hypothalamus, RPE → striatum and OFC). <code>WholeBrainModel.step</code> runs 20 × 0.5 ms substeps; <code>BalloonBold</code> integrates BOLD.</li>
+</ol>
+<p>After the loop, <code>assemble()</code> downsamples every series to 600 points, computes spectra on up to 60 s of 1 kHz region data (Welch), functional connectivity, Kuramoto synchrony, Lempel–Ziv complexity and about 25 metrics.</p>
+<p><strong>Performance</strong> (laptop, single thread, seed 7, 60 s simulated): 6,000 cognitive ticks and 120,000 neural-mass steps complete in <strong>270–700 ms</strong>, depending on the scenario. The <code>/api/simulate</code> response is about 0.9 MB of JSON before gzip (compression is on). Duration is capped at 300 s; compare runs at most 16 scenarios of up to 120 s.</p>
+<h2 id="ai-and-rag-subsystem"><a class="anchor" href="#ai-and-rag-subsystem" aria-label="Link to this section">#</a>AI and RAG subsystem</h2>
+<p>The advisor answers questions about runs and designs experiments, grounded in a curated knowledge base. It degrades gracefully: no LLM means an evidence-only answer; no embedding model means two-channel retrieval. Entry point: <code>ai/NeuroAdvisor.java</code>.</p>
+<p><strong>Retrieval pipeline</strong> (<code>rag/HybridRetriever</code>, over 12 markdown docs split into 57 section chunks with paragraph overlap):</p>
+<ol>
+<li>Query expansion with domain synonyms, so lay terms reach mechanism vocabulary (&quot;stress&quot; → cortisol, HPA, norepinephrine).</li>
+<li>Three rankings:<ol>
+<li>BM25 (k1 = 1.4, b = 0.75)</li>
+<li>2048-dim signed-hashing TF-IDF over unigrams, bigrams and character 4-grams</li>
+<li><code>nomic-embed-text</code> 768-dim embeddings via Ollama, with <code>search_document:</code> / <code>search_query:</code> prefixes</li>
+</ol>
+</li>
+<li>Reciprocal-rank fusion (k = 60; neural channel weighted 1.5×).</li>
+<li>Maximal-marginal-relevance re-ranking (λ = 0.75), capped at 2 passages per document for source diversity.</li>
+</ol>
+<p><strong>Generation</strong> sits behind <code>LlmProvider</code> (<code>id</code>, <code>model</code>, <code>unavailableReason</code>, <code>chat</code>, <code>structured</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Transport</th>
+<th>Structured output</th>
+<th>Selected by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OllamaProvider</code> (default)</td>
+<td><code>POST /api/chat</code>, non-streaming, <code>num_ctx</code> 8192, temperature 0.3, <code>keep_alive</code> 15 m</td>
+<td>JSON schema in Ollama&#39;s <code>format</code> field (constrained decoding); field rules + a worked example in the prompt, because the model never sees schema descriptions</td>
+<td><code>neurosim.ai.provider=ollama</code></td>
+</tr>
+<tr>
+<td><code>ClaudeProvider</code></td>
+<td>Anthropic Java SDK, <code>claude-opus-5-5</code>, effort medium, server-side refusal fallback (beta)</td>
+<td>SDK typed <code>outputConfig(ExperimentDesign.class)</code></td>
+<td><code>neurosim.ai.provider=claude</code> + <code>ANTHROPIC_API_KEY</code> or <code>ant auth login</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Grounding contract.</strong> The system prompt requires inline [n] citations to retrieved passages only, &quot;in the model&quot; vs &quot;in humans&quot; wording, an admission when passages don&#39;t cover something, and a not-medical-advice line for personal health questions. <code>MetricInterpreter</code> adds plain-language observations of the run, measured against reference ranges (for example healthy resting rumination 8–41%, median 33%, across 12 seeds).</p>
+<p><strong>Never trust model output blindly.</strong> <code>NeuroAdvisor.validate()</code> replaces unknown scenario ids with <code>baseline_rest</code>, drops unknown neuromodulators, clamps levels to [0, 3] (adenosine [0, 1]) and duration to [20, 180] s before anything runs.</p>
+<p><strong>Availability and failure.</strong> <code>OllamaProvider</code> checks <code>/api/tags</code> for the model (cached 15 s). <code>ClaudeProvider</code> detects credentials explicitly, because the SDK builds a client even without them, and latches 401/403 so it stops retrying. Any <code>LlmProvider.Unavailable</code> falls back to an extractive answer (observations + the top 3 passages) with a note explaining why. Measured on the local 14B model: answers in 15–40 s; experiment designs in about 16 s.</p>
+<h2 id="rest-api-reference"><a class="anchor" href="#rest-api-reference" aria-label="Link to this section">#</a>REST API reference</h2>
+<p>All endpoints are JSON under <code>/api</code> on port 8090. Invalid input returns 400 with a message; nothing is persisted.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Body / params</th>
+<th>Returns</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/api/scenarios</code></td>
+<td>—</td>
+<td>20 scenarios: setpoints, events, expectations, traits</td>
+<td>—</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/connectome</code></td>
+<td>—</td>
+<td>15 regions, weight matrix, delays (ms)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/concepts</code></td>
+<td>—</td>
+<td>34 concepts, association matrix</td>
+<td>—</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/neuromodulators</code></td>
+<td>—</td>
+<td>Baseline levels and effects</td>
+<td>—</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/effects</code></td>
+<td><code>{dopamine: 0.6, …}</code></td>
+<td>14 functional effects (live slider preview)</td>
+<td>Known names only</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/simulate</code></td>
+<td><code>{scenarioId, durationSec, seed, overrides}</code></td>
+<td>Full run: time series, thoughts, regions, BOLD, bands, FC, metrics</td>
+<td>5–300 s</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/compare</code></td>
+<td><code>{scenarioIds[], durationSec, seed}</code></td>
+<td>Metrics + expectations per scenario</td>
+<td>1–16 ids, 10–120 s</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/experiments/fear</code></td>
+<td><code>{profiles?, acquisitionTrials?, extinctionTrials?, delayDays?}</code></td>
+<td>Trial curves, spontaneous recovery</td>
+<td>≤ 50 / 100 trials</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/experiments/bandit</code></td>
+<td><code>{dopamineLevels[], trials, runs}</code></td>
+<td>Learning curves, risky-choice rate</td>
+<td>≤ 6 levels, ≤ 500 runs</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/experiments/perception</code></td>
+<td><code>{sensoryPrecisions[], priorPrecisions[]}</code></td>
+<td>Prior dominance grid, free-energy traces</td>
+<td>≤ 49 cells</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/experiments/column</code></td>
+<td><code>{neuromodulators, durationMs, nExc, nInh, thalamicDrive, stdp}</code></td>
+<td>Raster (≤ 15k spikes), rates, LFP, bands</td>
+<td>≤ 5 s, ≤ 1,600 E</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/experiments/decision</code></td>
+<td><code>{profiles?, trials}</code></td>
+<td>Simulated vs analytic accuracy and RT</td>
+<td>≤ 5,000 trials</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/status</code></td>
+<td>—</td>
+<td>Provider, model, readiness, retrieval channels</td>
+<td>—</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/search</code></td>
+<td><code>q</code>, <code>k</code></td>
+<td>Ranked passages</td>
+<td>k ≤ 10</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ai/ask</code></td>
+<td><code>{question, simulation?: {scenarioName, metrics}}</code></td>
+<td><code>{answer, sources[], mode, model, note}</code></td>
+<td>≤ 4,000 chars</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ai/design</code></td>
+<td><code>{question}</code></td>
+<td>Validated <code>ExperimentDesign</code> + sources</td>
+<td>≤ 2,000 chars</td>
+</tr>
+</tbody></table></div>
+<p>A reproducible run, the same call the UI makes:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button class="copy" type="button">Copy</button></div><pre><code>curl -s -X POST localhost:8090/api/simulate -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{&quot;scenarioId&quot;:&quot;depression_like&quot;,&quot;durationSec&quot;:60,&quot;seed&quot;:7,&quot;overrides&quot;:{&quot;serotonin&quot;:1.0}}&#39; \
+  | jq &#39;.metrics | {ruminationIndex, meanDwellSec}&#39;
+# → {&quot;ruminationIndex&quot;: 0.59, &quot;meanDwellSec&quot;: 1.36}
+</code></pre></div>
+<h2 id="quality-strategy"><a class="anchor" href="#quality-strategy" aria-label="Link to this section">#</a>Quality strategy</h2>
+<p>A simulator can be wrong in two ways: its math can be wrong, or its math can be right but the brain it describes unrealistic. Each layer of tests guards against one of these. All 31 run in about 25 s with <code>mvn test</code>, need no network, and never call an LLM.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>Tests</th>
+<th>What it guards</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>MathAndModelTest</code></td>
+<td>10</td>
+<td>Numerics against closed-form answers</td>
+<td>FFT round trip; LIF rate vs its f–I formula; drift-diffusion accuracy and RT vs analytic; predictive coding converges to the exact Bayesian posterior; CA3 pattern completion; dentate decorrelation; PFC inverted-U</td>
+</tr>
+<tr>
+<td><code>BrainFindingsTest</code></td>
+<td>13</td>
+<td>Published qualitative findings as regression tests</td>
+<td>Task suppresses DMN; stress cuts goal focus by &gt; 0.3; depression ruminates 3× baseline; sleep loss causes lapses and EEG slowing; caffeine partly rescues; stimulant restores ADHD focus; dopamine raises risk-seeking; stress increases fear relapse; meditation findings</td>
+</tr>
+<tr>
+<td><code>RagAndApiTest</code></td>
+<td>8</td>
+<td>Retrieval relevance, API contracts, offline AI</td>
+<td>Top document for 5 queries; source diversity; 400 on bad input; offline answer has 6 sources; designer fallback is valid</td>
+</tr>
+</tbody></table></div>
+<p><strong>Practices worth copying</strong></p>
+<ul>
+<li><strong>Matched controls.</strong> Comparing meditation-under-stress with <code>chronic_stress</code> was confounded, because that scenario&#39;s math task acts as a distraction. Every intervention scenario now has a control that differs only in the intervention (<code>chronic_stress_rest</code>, <code>sleep_deprivation_rest</code>).</li>
+<li><strong>Multi-seed assertions for small effects.</strong> Effects under about 10 points are asserted on a 3-seed average (<code>avg()</code> helper), so one lucky seed can&#39;t pass or fail them.</li>
+<li><strong>Direction, not magnitude.</strong> Assertions compare scenarios (&quot;lower than&quot;); they don&#39;t pin exact values, because parameters are illustrative.</li>
+<li><strong>Inspect before trusting.</strong> Two real bugs were caught by reading thought streams rather than aggregate metrics: meta-awareness was timing single thoughts instead of whole wandering episodes, and a reference range came from a single seed.</li>
+</ul>
+<h2 id="extending-neurosim"><a class="anchor" href="#extending-neurosim" aria-label="Link to this section">#</a>Extending NeuroSim</h2>
+<p>Most extensions are data, not code: one entry in a table or library. Add a <code>BrainFindingsTest</code> assertion for any new behaviour you claim.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>To add</th>
+<th>Edit</th>
+<th>What to write</th>
+<th>Frontend change</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A scenario</td>
+<td><code>brain/ScenarioLibrary.java</code></td>
+<td><code>add(new Scenario(id, name, category, description, setpoints, threatSensitivity, durationSec, events, expectations[, traits]))</code>; add a matched control for any intervention</td>
+<td>None (loaded from <code>/api/scenarios</code>)</td>
+</tr>
+<tr>
+<td>A trained trait</td>
+<td><code>Scenario</code> javadoc + <code>Brain.run</code></td>
+<td>Read with <code>scenario.trait(&quot;name&quot;, default)</code>; default must leave existing scenarios unchanged</td>
+<td>Optional label in <code>simulate.ts</code> <code>traitList</code></td>
+</tr>
+<tr>
+<td>A concept</td>
+<td><code>cognition/ConceptWorld.java</code></td>
+<td>A row in <code>DEFAULT</code> (name, category, valence, self-relevance) + edges in <code>LINKS</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td>A neuromodulator effect</td>
+<td><code>neuromod/Effects.java</code></td>
+<td>A new record component computed in <code>Effects.of()</code>; consume it where it acts</td>
+<td>Optional row in <code>fxRows</code></td>
+</tr>
+<tr>
+<td>A brain region</td>
+<td><code>mass/Connectome.java</code></td>
+<td>A <code>Region</code> (id, name, function, inhibitory?, x, y) + <code>EDGES</code>; drive it in <code>Brain</code> step 6</td>
+<td>None (brain map reads the connectome)</td>
+</tr>
+<tr>
+<td>A metric</td>
+<td><code>Brain.assemble()</code></td>
+<td><code>m.put(&quot;key&quot;, value)</code></td>
+<td>An entry in <code>METRICS</code> (<code>core/state.ts</code>)</td>
+</tr>
+<tr>
+<td>An experiment</td>
+<td><code>experiment/Experiments.java</code> + <code>ExperimentController</code></td>
+<td>A static method returning a <code>Map</code> + a POST endpoint with bounds</td>
+<td>A tab in <code>pages/experiments.ts</code></td>
+</tr>
+<tr>
+<td>An LLM provider</td>
+<td><code>ai/</code></td>
+<td>Implement <code>LlmProvider</code>; add a case in the <code>NeuroAdvisor</code> constructor switch</td>
+<td>None</td>
+</tr>
+<tr>
+<td>An embedder</td>
+<td><code>rag/</code></td>
+<td>Implement <code>TextEmbedder</code> (<code>embedDocuments</code>, <code>embedQuery</code>, L2-normalised)</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Knowledge</td>
+<td><code>resources/knowledge/*.md</code></td>
+<td>Markdown with <code>## Section</code> headings and primary references</td>
+<td>None (re-indexed at start-up)</td>
+</tr>
+</tbody></table></div>
+<p>Example: the matched control for the meditation study is one entry plus a shared event helper.</p>
+<div class="code"><div class="code-bar"><span>java</span><button class="copy" type="button">Copy</button></div><pre><code>add(new Scenario(&quot;chronic_stress_rest&quot;, &quot;Chronic stress, sitting quietly (no meditation)&quot;, &quot;stress&quot;,
+        &quot;The same chronically stressed brain and worries, with no attentional anchor.&quot;,
+        Map.of(&quot;cortisol&quot;, 2.0, &quot;serotonin&quot;, 0.75, &quot;norepinephrine&quot;, 1.3), 1.5, 60,
+        stressIntrusions(false),               // same worries; true = meditate on the breath
+        List.of(&quot;Default-mode-driven worry: high rumination&quot;)));
+</code></pre></div>
+<h2 id="design-decisions-trade-offs-and-roadmap"><a class="anchor" href="#design-decisions-trade-offs-and-roadmap" aria-label="Link to this section">#</a>Design decisions, trade-offs and roadmap</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Why</th>
+<th>Cost accepted</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Multi-scale coupling instead of one giant spiking model</td>
+<td>Thoughts, rhythms and chemistry visible together on a laptop in under a second</td>
+<td>Levels are coupled by hand-designed drives, not derived from one another</td>
+</tr>
+<tr>
+<td>Thought = latching attractors with ignition</td>
+<td>An established theory (Treves; Dehaene) that yields interpretable, sourced thought events</td>
+<td>34 hand-built concepts; no language or learned semantics</td>
+</tr>
+<tr>
+<td>Stateless, compute-on-request, seeded</td>
+<td>Reproducible, no database, trivially scalable</td>
+<td>Re-running costs CPU; no saved experiment history</td>
+</tr>
+<tr>
+<td>Zero-dependency engine (own FFT, linear algebra, info theory)</td>
+<td>Small, auditable, portable to any JVM</td>
+<td>No BLAS speed-ups; the spiking column stays small</td>
+</tr>
+<tr>
+<td>Hand-built SVG/canvas charts, no chart library</td>
+<td>71 kB gzipped bundle; full control of interaction</td>
+<td>More code to maintain per chart</td>
+</tr>
+<tr>
+<td>Local LLM by default, Claude optional</td>
+<td>Privacy and zero running cost</td>
+<td>14B answers are less precise; occasional misplaced citation</td>
+</tr>
+<tr>
+<td>Hashed TF-IDF kept alongside neural embeddings</td>
+<td>Retrieval still works when Ollama is down</td>
+<td>A third ranking to fuse and tune</td>
+</tr>
+</tbody></table></div>
+<p><strong>Known limitations.</strong> Connectome weights are qualitative. Parameters are hand-tuned to reproduce the <em>direction</em> of findings. The <code>/api/simulate</code> payload is about 0.9 MB. Simulation is single-threaded and synchronous per request, so long compares block a request thread. There is no authentication.</p>
+<p><strong>Roadmap</strong>, in order of value:</p>
+<ol>
+<li>Real connectome: HCP diffusion-MRI parcellation; fit global coupling to resting-state fMRI.</li>
+<li>Regional gains from PET receptor-density atlases instead of per-region cases.</li>
+<li>Learned semantics: concepts and associations from embeddings or word-association norms.</li>
+<li>Parameter inference (simulation-based inference) against behavioural datasets.</li>
+<li>Engineering: async jobs and streaming results for long runs, slimmer payloads (binary or on-demand series), saved experiments, auth, Docker Compose.</li>
+<li>GPU spiking columns per region, with the neural mass as the mean field.</li>
+</ol>
+<h2 id="runbook"><a class="anchor" href="#runbook" aria-label="Link to this section">#</a>Runbook</h2>
+<p>Requirements: Java 17+, Maven 3.9, Node 20+, Ollama. Source: <a href="https://github.com/raghavtech/human-brain">github.com/raghavtech/human-brain</a> (private).</p>
+<div class="code"><div class="code-bar"><span>bash</span><button class="copy" type="button">Copy</button></div><pre><code># models (once)
+ollama pull qwen2.5:14b &amp;&amp; ollama pull nomic-embed-text
+
+# backend: build, test, run on :8090
+cd backend
+mvn package                     # compiles + runs all 31 tests
+java -jar target/neurosim-backend-0.1.0.jar
+
+# frontend: dev server on :4200 (proxies /api to :8090)
+cd frontend &amp;&amp; npm install &amp;&amp; npm start
+</code></pre></div>
+<p><strong>Configuration</strong> (<code>backend/src/main/resources/application.properties</code>, or <code>--key=value</code> on the command line):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>server.port</code></td>
+<td><code>8090</code></td>
+<td>Change <code>frontend/proxy.conf.json</code> to match</td>
+</tr>
+<tr>
+<td><code>neurosim.ai.enabled</code></td>
+<td><code>true</code></td>
+<td><code>false</code> = evidence-only answers, no model calls</td>
+</tr>
+<tr>
+<td><code>neurosim.ai.provider</code></td>
+<td><code>ollama</code></td>
+<td>or <code>claude</code></td>
+</tr>
+<tr>
+<td><code>neurosim.ai.ollama.model</code></td>
+<td><code>qwen2.5:14b</code></td>
+<td>Any pulled chat model</td>
+</tr>
+<tr>
+<td><code>neurosim.ai.ollama.context</code></td>
+<td><code>8192</code></td>
+<td><code>num_ctx</code></td>
+</tr>
+<tr>
+<td><code>neurosim.ai.embeddings</code></td>
+<td><code>ollama</code></td>
+<td>or <code>hashed</code> (no embedding model)</td>
+</tr>
+<tr>
+<td><code>neurosim.ai.claude.model</code></td>
+<td><code>claude-opus-5-5</code></td>
+<td>Used only when provider = claude</td>
+</tr>
+</tbody></table></div>
+<p><strong>Troubleshooting</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;Port 8080 was already in use&quot;</td>
+<td>An old config or another service</td>
+<td>The backend uses 8090; check <code>server.port</code></td>
+</tr>
+<tr>
+<td>AI badge says offline</td>
+<td>Ollama not running, or the model isn&#39;t pulled</td>
+<td>Start Ollama; <code>ollama list</code>; the reason shows at <code>GET /api/ai/status</code></td>
+</tr>
+<tr>
+<td>Log says &quot;neural embeddings unavailable&quot;</td>
+<td>Ollama was down at start-up</td>
+<td>Start Ollama, then restart the backend (chunks are embedded once at start-up)</td>
+</tr>
+<tr>
+<td>First AI answer takes over 40 s</td>
+<td>Model loading into memory</td>
+<td>Pre-warm with one question; <code>keep_alive</code> holds it for 15 min</td>
+</tr>
+<tr>
+<td>Claude answers come back offline</td>
+<td>No credentials, or credentials rejected (latched)</td>
+<td>Set <code>ANTHROPIC_API_KEY</code> or <code>ant auth login</code>, then restart</td>
+</tr>
+<tr>
+<td>UI shows &quot;Simulation failed&quot;</td>
+<td>Backend down, or the proxy port is wrong</td>
+<td>Check <code>curl localhost:8090/api/scenarios</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="technical-demo-script-35-minutes"><a class="anchor" href="#technical-demo-script-35-minutes" aria-label="Link to this section">#</a>Technical demo script (35 minutes)</h2>
+<p>The story: one run end to end, then down through the layers that produced it, then how we know it&#39;s right and how to extend it. Before starting:</p>
+<ul>
+<li>three windows ready: the app (:4200), a terminal in the repo root, and the IDE</li>
+<li>the backend running and the AI pre-warmed with one question</li>
+<li>seed 7 everywhere</li>
+</ul>
+<h3 id="1-the-product-in-one-run" data-start="0" data-end="180"><a class="anchor" href="#1-the-product-in-one-run" aria-label="Link to this section">#</a>1 · The product in one run <span class="time">0:00–3:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> UI → <em>Acute stress</em> → Run.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;One request, 60 simulated seconds, about 400 ms. Everything on this page — thoughts, chemistry, 15 brain regions, simulated fMRI, spectra — came from one stateless POST with a scenario id and a seed.&quot; Then show it in the terminal:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button class="copy" type="button">Copy</button></div><pre><code>curl -s -o /dev/null -w &#39;%{time_total}s\n&#39; -X POST localhost:8090/api/simulate \
+  -H &#39;Content-Type: application/json&#39; -d &#39;{&quot;scenarioId&quot;:&quot;acute_stress&quot;,&quot;seed&quot;:7}&#39;
+</code></pre></div>
+<h3 id="2-architecture" data-start="180" data-end="480"><a class="anchor" href="#2-architecture" aria-label="Link to this section">#</a>2 · Architecture <span class="time">3:00–8:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> the diagram in this doc, then the Blueprint tab, then the package tree in the IDE.</p>
+<p class="cue cue-say"><strong>Say:</strong></p>
+<ul>
+<li>The engine is plain Java with no dependencies: own FFT, linear algebra and information theory.</li>
+<li>Spring is only the API shell; the AI layer is separate and optional.</li>
+<li>There is no database, because seeded compute-on-request is reproducible by construction.</li>
+</ul>
+<p class="cue cue-point-at"><strong>Point at:</strong> <code>brain/Brain.java</code> as the orchestrator, and <code>neuromod/Effects.java</code> as the single place where chemistry becomes function.</p>
+<h3 id="3-how-a-thought-forms" data-start="480" data-end="840"><a class="anchor" href="#3-how-a-thought-forms" aria-label="Link to this section">#</a>3 · How a thought forms <span class="time">8:00–14:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> <code>cognition/ThoughtStream.step()</code>: the rival computation, the <code>h</code> line, the adaptation update and the ignition hysteresis. Then in the UI, the <em>Concept assemblies</em> chart.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;Each line is an assembly: it wins, plateaus, tires through adaptation θ, and hands over to the most associated or most biased rival. That&#39;s latching dynamics. Crossing 0.7 is ignition, the conscious content. Hysteresis to 0.45 stops it flickering. We first used summed inhibition: 93% of the time nothing was conscious. Then 30 ms flicker between associated pairs. Max-based competition plus hysteresis fixed both.&quot;</p>
+<p class="cue cue-then"><strong>Then:</strong> <code>Brain.run</code> step 4, the ignition side effects. Hover a thought block in the timeline to show its <em>source</em> tag.</p>
+<h3 id="4-chemistry-to-function" data-start="840" data-end="1080"><a class="anchor" href="#4-chemistry-to-function" aria-label="Link to this section">#</a>4 · Chemistry to function <span class="time">14:00–18:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> <code>Effects.of()</code>, then the inverted-U live:</p>
+<div class="code"><div class="code-bar"><span>bash</span><button class="copy" type="button">Copy</button></div><pre><code>for d in 0.3 1.05 2.5; do curl -s -X POST localhost:8090/api/effects \
+  -H &#39;Content-Type: application/json&#39; -d &quot;{\&quot;dopamine\&quot;:$d}&quot; | jq .pfcEfficacy; done
+# 0.39  0.99  0.05
+</code></pre></div>
+<p class="cue cue-say"><strong>Say:</strong> &quot;Too little or too much dopamine both take PFC offline: Arnsten&#39;s inverted-U. Low serotonin raises negativity bias (0 → 0.44) and cuts adaptation (1.0 → 0.75), and lower adaptation is exactly what makes thoughts sticky. Watch the downstream effect:&quot;</p>
+<div class="code"><div class="code-bar"><span>bash</span><button class="copy" type="button">Copy</button></div><pre><code>curl -s -X POST localhost:8090/api/simulate -H &#39;Content-Type: application/json&#39; \
+  -d &#39;{&quot;scenarioId&quot;:&quot;depression_like&quot;,&quot;seed&quot;:7,&quot;overrides&quot;:{&quot;serotonin&quot;:1.0}}&#39; | jq .metrics.ruminationIndex
+# 0.59   (0.92 without the override)
+</code></pre></div>
+<h3 id="5-rhythms-and-spikes" data-start="1080" data-end="1320"><a class="anchor" href="#5-rhythms-and-spikes" aria-label="Link to this section">#</a>5 · Rhythms and spikes <span class="time">18:00–22:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> Experiments → Spiking column. Run once at baseline, then with acetylcholine raised; point at the raster and LFP peak. Then Simulate → band-power table for <em>24 h sleep deprivation</em>.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;Wilson–Cowan nodes sit just inside their limit cycle. More drive raises the frequency: alpha at rest (12.7 Hz), beta on task (14.7 Hz), theta under sleep pressure (6.8 Hz). Our first version pinned every region at the 0.5 saturation ceiling. A drive sweep found the oscillatory regime.&quot;</p>
+<h3 id="6-ai-and-rag" data-start="1320" data-end="1680"><a class="anchor" href="#6-ai-and-rag" aria-label="Link to this section">#</a>6 · AI and RAG <span class="time">22:00–28:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> retrieval alone, then status, then an answer with sources, then the designer.</p>
+<div class="code"><div class="code-bar"><span>bash</span><button class="copy" type="button">Copy</button></div><pre><code>curl -s &#39;localhost:8090/api/ai/search?q=why+does+stress+make+me+forget&amp;k=3&#39; | jq &#39;.[].section&#39;
+# &quot;Hippocampus and memory under stress&quot;, &quot;Chronic stress and allostatic load&quot;, &quot;Working memory&quot;
+curl -s localhost:8090/api/ai/status | jq &#39;{provider, model, retrieval}&#39;
+</code></pre></div>
+<p class="cue cue-say"><strong>Say:</strong></p>
+<ul>
+<li>Three rankings fused by RRF, then MMR with a per-document cap: lay words reach mechanism vocabulary through query expansion.</li>
+<li><code>LlmProvider</code> makes Ollama and Claude interchangeable; switching is one flag: <code>--neurosim.ai.provider=claude</code>.</li>
+<li>Local models never see JSON-schema descriptions, so the designer prompt spells out fields with an example. Design quality went from a one-word hypothesis to directional predictions.</li>
+<li>Every design passes <code>validate()</code> before it runs.</li>
+</ul>
+<p class="cue cue-then"><strong>Then:</strong> Ask AI → <em>Design experiment</em> on &quot;If someone with chronic stress starts meditating, does their rumination drop?&quot; (about 16 s), then <strong>Run experiment</strong>.</p>
+<h3 id="7-how-we-know-it-s-right" data-start="1680" data-end="1920"><a class="anchor" href="#7-how-we-know-it-s-right" aria-label="Link to this section">#</a>7 · How we know it&#39;s right <span class="time">28:00–32:00</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> <code>mvn -q test -Dtest=BrainFindingsTest</code> in the terminal (about 20 s), and <code>meditationUnderChronicStressHelpsModestly</code> in the IDE while it runs.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;Math is checked against closed forms; brain behaviour against published findings, as regression tests. The meditation story shows why matched controls matter. Against the original stress scenario, meditation looked harmful — because that scenario&#39;s math task was a distraction. With a proper control the effect is real but modest, and practice makes it work: 98% → 94% → 46% rumination.&quot;</p>
+<h3 id="8-extending-it-then-q-a" data-start="1920" data-end="2100"><a class="anchor" href="#8-extending-it-then-q-a" aria-label="Link to this section">#</a>8 · Extending it, then Q&amp;A <span class="time">32:00–35:00+</span></h3>
+<p class="cue cue-show"><strong>Show:</strong> the <em>Extending NeuroSim</em> table and the scenario snippet.</p>
+<p class="cue cue-say"><strong>Say:</strong> &quot;A new situation is one entry. A new model is one interface. A new metric is one <code>put</code> plus one UI line.&quot; Close with the roadmap: real connectome, receptor atlases, learned semantics, parameter inference.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="product-demo-guide.html"><span>Previous</span>Product Demo Guide</a>
+      <a class="next" href="index.html"><span>Back to</span>Docs home</a>
+    </nav>
+  </main>
+</div>
+<div class="presenter" id="presenter" hidden>
+  <div class="p-row"><span class="p-label">Presenter timer</span><button class="p-close" type="button" aria-label="Close presenter timer">×</button></div>
+  <div class="p-clock" id="p-clock">0:00</div>
+  <div class="p-scene" id="p-scene">Press start when you begin</div>
+  <div class="p-next" id="p-next"></div>
+  <div class="p-bar"><div id="p-progress"></div></div>
+  <div class="p-row"><button id="p-start" type="button">Start</button><button id="p-reset" type="button">Reset</button><label><input id="p-follow" type="checkbox" checked> follow</label></div>
+</div>
+<button class="presenter-toggle" type="button" id="presenter-toggle">◷ Presenter timer</button>
+</body>
+</html>
