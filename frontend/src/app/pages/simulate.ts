@@ -242,7 +242,10 @@ export class SimulatePage {
     for (const [k, v] of Object.entries(this.levels())) if (Math.abs(v - base[k]) > 1e-6 || this.scenario()?.setpoints[k] !== undefined) overrides[k] = v;
     this.loading.set(true); this.error.set(null);
     this.api.simulate(this.scenarioId(), this.duration(), this.seed(), overrides).subscribe({
-      next: r => { this.state.lastRun.set(r); this.state.lastOverrides.set(overrides); this.loading.set(false); },
+      next: r => {
+        this.state.lastRun.set(r); this.state.lastOverrides.set(overrides); this.loading.set(false);
+        this.state.aiContext.set({ label: r.scenario.name, payload: { scenarioName: r.scenario.name, metrics: r.metrics, overrides } });
+      },
       error: e => { this.error.set(e?.error?.message ?? e?.message ?? 'Simulation failed — is the backend running on :8090?'); this.loading.set(false); },
     });
   }

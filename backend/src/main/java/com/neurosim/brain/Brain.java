@@ -56,12 +56,26 @@ public class Brain {
     private final BalloonBold bold;
     private final Random rng;
 
+    /** Standing per-concept pull from the surroundings (context-dependent recall); null = none. */
+    private final double[] contextBias;
+
     public Brain(Scenario scenario, Map<String, Double> overrides, long seed) {
+        this(scenario, overrides, seed, null, null);
+    }
+
+    /**
+     * A brain with its own concept world (e.g. a persona's people, places and memories) and an optional
+     * context bias per concept, from {@link com.neurosim.persona.PersonaCompiler}.
+     */
+    public Brain(Scenario scenario, Map<String, Double> overrides, long seed, ConceptWorld customWorld, double[] contextBias) {
         this.scenario = scenario;
         this.seed = seed;
         Map<String, Double> sp = new HashMap<>(scenario.setpoints());
         if (overrides != null) sp.putAll(overrides);
-        world = new ConceptWorld(seed);
+        world = customWorld != null ? customWorld : new ConceptWorld(seed);
+        if (contextBias != null && contextBias.length != world.size())
+            throw new IllegalArgumentException("contextBias length must match the concept world");
+        this.contextBias = contextBias;
         nm = new NeuromodulatorSystem(sp, scenario.threatSensitivity(), 1.0);
         thought = new ThoughtStream(world, seed + 1);
         wm = new WorkingMemory(seed + 2);
@@ -110,6 +124,8 @@ public class Brain {
         double returnImpulse = 0;      // ACC → PFC "return to the anchor" signal after noticing
         double offAnchorSince = -1;    // start of the current mind-wandering episode (−1 = on the anchor / no task)
         int noticings = 0;
+        // context pull habituates: a memory just recalled loses part of its pull and recovers over ~20 s
+        double[] ctx = contextBias == null ? null : contextBias.clone();
 
         for (int s = 0; s < steps; s++) {
             double t = s * DT;
@@ -136,6 +152,10 @@ public class Brain {
             for (int k = 0; k < nC; k++) {
                 ConceptWorld.Concept c = world.get(k);
                 in[k] += recallBias[k];
+                if (ctx != null) {
+                    if (snap.awake()) in[k] += ctx[k];
+                    ctx[k] += (contextBias[k] - ctx[k]) * DT / 20.0;
+                }
                 in[k] += 0.3 * Math.max(0, fx.negativityBias()) * Math.max(0, -c.valence());
                 in[k] += 0.25 * amy.response(c.name(), fx);
                 in[k] += 0.04 * Math.max(0, st.norepinephrine - 1) * Math.abs(c.valence());
@@ -172,6 +192,7 @@ public class Brain {
                 if (content >= 0) {
                     ConceptWorld.Concept c = world.get(content);
                     currentSource = classifySource(content, snap, recallBias, fx);
+                    if (ctx != null) ctx[content] *= 0.5;   // repetition suppression
                     // working memory gating
                     boolean goal = snap.goals().contains(c.name());
                     wm.offer(content, goal ? 0.8 : 0.1, c.valence(), fx, st.phasicDopamine);
@@ -278,6 +299,7 @@ public class Brain {
         if (snap.goals().contains(name)) return "goal-directed";
         if (!snap.awake()) return recallBias[k] > 0.1 ? "replay" : "dream";
         if (recallBias[k] > 0.1) return "memory";
+        if (contextBias != null && contextBias[k] > 0.05) return "context";
         if (amy.appraise(world.get(k), fx) > 0.4) return "emotional";
         return "associative";
     }

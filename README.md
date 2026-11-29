@@ -8,6 +8,17 @@ A Java/Spring Boot simulation engine and Angular UI for studying how thoughts fo
 
 See **[BLUEPRINT.md](BLUEPRINT.md)** for the architecture, the equations and the validation strategy.
 
+## Persona Lab: watch a person's thoughts change with their world
+
+The first tab of the app. Pick a (fictional) person, set their world, and watch their stream of thought form:
+
+- **Three sample personas** in `backend/src/main/resources/personas/`: Maya (night-shift ICU nurse, grieving her grandmother), Leo (anxious final-year student) and Harold (retired teacher and widower who meditates). Each has a personality, sensitivities, 9–10 people, 8–9 places, foods, 28–30 tagged memories and 5 preset scenes.
+- **Scene editor:** where they are, who's there, season, weather, temperature, time of day, hunger and food, noise, sleep, caffeine and activity (rest, work, social, exercise, commute, meditate).
+- **What you see:** the thought chain; which memories surfaced and *what brought them back* (same place, a person present, the rain, the smell of a food); what's on their mind; and how each part of the surroundings shifted their brain chemistry.
+- **Compare two scenes:** copy A to B, change one thing, and see exactly what that change did to their mind.
+- **Your own persona:** download a sample as a template, edit it, and load it back (validated, never stored). Keep personas fictional; the results are plausible dynamics under known mechanisms, not predictions about real people.
+- Deep links for demos: `http://localhost:4200/?persona=maya&preset=0&compare=1&run`.
+
 **Documentation explorer:** open [`docs/index.html`](docs/index.html) in a browser for the *Product Demo Guide* (stakeholders, 15-minute demo script) and the *Technical Deep Dive* (architects and developers, 35-minute demo script). Both have section navigation, search, remembered checklists and a presenter timer. Sources are in `docs/src/`; rebuild with `cd docs && npm install && npm run build`.
 
 ## Run it

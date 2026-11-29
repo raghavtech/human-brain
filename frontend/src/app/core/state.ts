@@ -6,8 +6,10 @@ import { SimulationResult } from './api';
 export class AppState {
   readonly lastRun = signal<SimulationResult | null>(null);
   readonly lastOverrides = signal<Record<string, number>>({});
-  readonly tab = signal<'simulate' | 'compare' | 'experiments' | 'ask' | 'blueprint'>('simulate');
+  readonly tab = signal<'persona' | 'simulate' | 'compare' | 'experiments' | 'ask' | 'blueprint'>('persona');
   readonly pendingQuestion = signal<string | null>(null);
+  /** What the AI tab should discuss: the most recent run from any page. */
+  readonly aiContext = signal<{ label: string; payload: Record<string, unknown> } | null>(null);
 }
 
 /** Human-readable metric metadata, shared across pages. */

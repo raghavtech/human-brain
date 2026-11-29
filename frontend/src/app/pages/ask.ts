@@ -14,8 +14,8 @@ interface Turn { q: string; a?: Answer; error?: string; }
         <span class="badge" [class.on]="status()?.['clientReady']">{{ status()?.['clientReady'] ? (status()?.['provider'] === 'ollama' ? 'Local model · ' : 'Claude · ') + status()?.['model'] : 'offline: retrieval only' }}</span>
       </div>
       <p class="muted">Answers are grounded with retrieval-augmented generation: your question (and the current run's metrics) retrieve passages from a curated neuroscience knowledge base using hybrid search ({{ status()?.['retrieval'] ?? 'BM25 + vectors' }}), and the model must cite them.</p>
-      @if (run(); as r) {
-        <label class="check"><input type="checkbox" [checked]="useRun()" (change)="useRun.set(!useRun())" /> Include current run as context: <b>{{ r.scenario.name }}</b></label>
+      @if (ctx(); as c) {
+        <label class="check"><input type="checkbox" [checked]="useRun()" (change)="useRun.set(!useRun())" /> Include current run as context: <b>{{ c.label }}</b></label>
       }
       <div class="turns">
         @for (t of turns(); track $index) {
@@ -100,7 +100,7 @@ interface Turn { q: string; a?: Answer; error?: string; }
 export class AskPage {
   private api = inject(Api);
   private state = inject(AppState);
-  readonly run = this.state.lastRun;
+  readonly ctx = this.state.aiContext;
   readonly status = signal<Record<string, unknown> | null>(null);
   readonly question = signal('');
   readonly turns = signal<Turn[]>([]);
@@ -127,8 +127,8 @@ export class AskPage {
 
   send() {
     const q = this.question().trim(); if (!q) return;
-    const r = this.run();
-    const ctx = r && this.useRun() ? { scenarioName: r.scenario.name, metrics: r.metrics, overrides: this.state.lastOverrides() } : null;
+    const c = this.ctx();
+    const ctx = c && this.useRun() ? c.payload : null;
     const idx = this.turns().length;
     this.turns.set([...this.turns(), { q }]);
     this.question.set('');
@@ -157,7 +157,11 @@ export class AskPage {
       }));
       this.runningDesign.set(false);
     };
-    this.api.simulate(d.scenarioId, d.durationSec, 7, overrides).subscribe(r => { exp = r.metrics; this.state.lastRun.set(r); this.state.lastOverrides.set(overrides); done(); });
+    this.api.simulate(d.scenarioId, d.durationSec, 7, overrides).subscribe(r => {
+      exp = r.metrics; this.state.lastRun.set(r); this.state.lastOverrides.set(overrides);
+      this.state.aiContext.set({ label: r.scenario.name, payload: { scenarioName: r.scenario.name, metrics: r.metrics, overrides } });
+      done();
+    });
     this.api.simulate(d.controlScenarioId, d.durationSec, 7, {}).subscribe(r => { ctrl = r.metrics; done(); });
   }
 }

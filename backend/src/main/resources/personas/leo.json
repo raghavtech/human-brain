@@ -1,0 +1,970 @@
+{
+  "id": "leo",
+  "name": "Leo Martins",
+  "age": 22,
+  "occupation": "Final-year computer science student",
+  "home": "A shared dorm at Halden University (fictional); family lives in the coastal town of Porto Verde",
+  "bio": "Curious and creative, but anxious and quick to assume he is falling behind. Leo loves coding, music production and Thursday football. He failed a maths exam in first year and still hears his father's silence about it. His grandfather's orange farm is the calmest place he knows. Loud rooms and exam halls put him on edge.",
+  "personality": {
+    "openness": 0.8,
+    "conscientiousness": 0.45,
+    "extraversion": 0.3,
+    "agreeableness": 0.6,
+    "neuroticism": 0.78,
+    "mindfulness": 0.0
+  },
+  "sensitivities": {
+    "seasonal": 0.4,
+    "heat": 0.6,
+    "cold": 0.3,
+    "noise": 0.85,
+    "hunger": 0.5,
+    "social": 0.8
+  },
+  "sleepNeedHours": 8.5,
+  "workGoals": [
+    "dissertation",
+    "coding",
+    "exam revision"
+  ],
+  "concepts": [
+    {
+      "name": "dissertation",
+      "category": "work",
+      "valence": -0.2,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "coding",
+      "category": "pleasure",
+      "valence": 0.6,
+      "selfRelevance": 0.7
+    },
+    {
+      "name": "exam revision",
+      "category": "work",
+      "valence": -0.3,
+      "selfRelevance": 0.8
+    },
+    {
+      "name": "failing",
+      "category": "worry",
+      "valence": -0.85,
+      "selfRelevance": 0.95
+    },
+    {
+      "name": "future career",
+      "category": "hope",
+      "valence": 0.1,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "being judged",
+      "category": "worry",
+      "valence": -0.7,
+      "selfRelevance": 0.95
+    },
+    {
+      "name": "gaming",
+      "category": "pleasure",
+      "valence": 0.6,
+      "selfRelevance": 0.5
+    },
+    {
+      "name": "football",
+      "category": "pleasure",
+      "valence": 0.6,
+      "selfRelevance": 0.5
+    },
+    {
+      "name": "Dad's expectations",
+      "category": "worry",
+      "valence": -0.5,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "panic",
+      "category": "body",
+      "valence": -0.8,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "music production",
+      "category": "pleasure",
+      "valence": 0.7,
+      "selfRelevance": 0.7
+    },
+    {
+      "name": "feeling behind",
+      "category": "worry",
+      "valence": -0.6,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "friendship",
+      "category": "self",
+      "valence": 0.6,
+      "selfRelevance": 0.7
+    },
+    {
+      "name": "homesick",
+      "category": "worry",
+      "valence": -0.4,
+      "selfRelevance": 0.8
+    },
+    {
+      "name": "childhood",
+      "category": "self",
+      "valence": 0.5,
+      "selfRelevance": 0.8
+    },
+    {
+      "name": "guilt",
+      "category": "worry",
+      "valence": -0.6,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "noise",
+      "category": "environment",
+      "valence": -0.5,
+      "selfRelevance": 0.4
+    }
+  ],
+  "people": [
+    {
+      "id": "dad",
+      "name": "Dad (Rui)",
+      "relation": "father",
+      "valence": 0.1,
+      "closeness": 0.7,
+      "note": "Loves him; rarely says so; high expectations"
+    },
+    {
+      "id": "mum",
+      "name": "Mum (Clara)",
+      "relation": "mother",
+      "valence": 0.8,
+      "closeness": 0.85
+    },
+    {
+      "id": "avo",
+      "name": "Grandpa Joaquim",
+      "relation": "grandfather",
+      "valence": 0.9,
+      "closeness": 0.85
+    },
+    {
+      "id": "sofia",
+      "name": "Sofia",
+      "relation": "younger sister",
+      "valence": 0.7,
+      "closeness": 0.7
+    },
+    {
+      "id": "dan",
+      "name": "Dan",
+      "relation": "roommate",
+      "valence": 0.45,
+      "closeness": 0.6,
+      "note": "Fun, but loud"
+    },
+    {
+      "id": "ines",
+      "name": "Inês",
+      "relation": "classmate he has a crush on",
+      "valence": 0.6,
+      "closeness": 0.5
+    },
+    {
+      "id": "okoro",
+      "name": "Professor Okoro",
+      "relation": "dissertation supervisor",
+      "valence": -0.3,
+      "closeness": 0.4
+    },
+    {
+      "id": "mateus",
+      "name": "Mateus",
+      "relation": "childhood best friend",
+      "valence": 0.8,
+      "closeness": 0.8
+    },
+    {
+      "id": "chen",
+      "name": "Chen",
+      "relation": "hackathon teammate",
+      "valence": 0.7,
+      "closeness": 0.6
+    }
+  ],
+  "places": [
+    {
+      "id": "library",
+      "name": "Halden library",
+      "kind": "study",
+      "valence": -0.2
+    },
+    {
+      "id": "dorm",
+      "name": "Dorm room",
+      "kind": "home",
+      "valence": 0.2
+    },
+    {
+      "id": "lecture_hall",
+      "name": "Lecture theatre 3",
+      "kind": "study",
+      "valence": -0.4
+    },
+    {
+      "id": "farm",
+      "name": "Grandpa's orange farm",
+      "kind": "nature",
+      "valence": 0.85
+    },
+    {
+      "id": "family_home",
+      "name": "Family home in Porto Verde",
+      "kind": "home",
+      "valence": 0.4
+    },
+    {
+      "id": "pitch",
+      "name": "Five-a-side pitch",
+      "kind": "sport",
+      "valence": 0.6
+    },
+    {
+      "id": "hackspace",
+      "name": "Hackspace",
+      "kind": "study",
+      "valence": 0.7
+    },
+    {
+      "id": "exam_hall",
+      "name": "Exam hall",
+      "kind": "study",
+      "valence": -0.8
+    }
+  ],
+  "foods": [
+    {
+      "name": "custard tarts",
+      "liking": 0.9
+    },
+    {
+      "name": "bacalhau",
+      "liking": 0.8
+    },
+    {
+      "name": "pizza",
+      "liking": 0.6
+    },
+    {
+      "name": "instant noodles",
+      "liking": 0.1
+    },
+    {
+      "name": "energy drink",
+      "liking": 0.2
+    },
+    {
+      "name": "coffee",
+      "liking": 0.3
+    }
+  ],
+  "memories": [
+    {
+      "id": "l01",
+      "title": "Failing the first-year maths exam",
+      "age": 19,
+      "valence": -0.85,
+      "intensity": 0.9,
+      "people": [],
+      "place": "exam_hall",
+      "season": "winter",
+      "weather": "cloudy",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "failing",
+        "being judged",
+        "exam revision"
+      ]
+    },
+    {
+      "id": "l02",
+      "title": "Dad's silence after the results",
+      "age": 19,
+      "valence": -0.75,
+      "intensity": 0.85,
+      "people": [
+        "dad"
+      ],
+      "place": "family_home",
+      "season": "winter",
+      "weather": "rain",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "Dad's expectations",
+        "failing"
+      ]
+    },
+    {
+      "id": "l03",
+      "title": "Panic attack in the library",
+      "age": 21,
+      "valence": -0.85,
+      "intensity": 0.9,
+      "people": [],
+      "place": "library",
+      "season": "autumn",
+      "weather": "rain",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "heartbeat",
+        "noise"
+      ],
+      "concepts": [
+        "panic",
+        "exam revision"
+      ]
+    },
+    {
+      "id": "l04",
+      "title": "Winning the hackathon with Chen",
+      "age": 21,
+      "valence": 0.9,
+      "intensity": 0.85,
+      "people": [
+        "chen"
+      ],
+      "place": "hackspace",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "night",
+      "cues": [
+        "energy drink",
+        "pizza"
+      ],
+      "concepts": [
+        "coding",
+        "future career"
+      ]
+    },
+    {
+      "id": "l05",
+      "title": "Picking oranges with Grandpa",
+      "age": 10,
+      "valence": 0.85,
+      "intensity": 0.7,
+      "people": [
+        "avo"
+      ],
+      "place": "farm",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [
+        "sunshine"
+      ],
+      "concepts": [
+        "childhood"
+      ]
+    },
+    {
+      "id": "l06",
+      "title": "Grandpa teaching me chess",
+      "age": 12,
+      "valence": 0.8,
+      "intensity": 0.7,
+      "people": [
+        "avo"
+      ],
+      "place": "farm",
+      "season": "winter",
+      "weather": "rain",
+      "timeOfDay": "evening",
+      "cues": [
+        "rain"
+      ],
+      "concepts": [
+        "childhood"
+      ]
+    },
+    {
+      "id": "l07",
+      "title": "Scoring in the school final",
+      "age": 15,
+      "valence": 0.8,
+      "intensity": 0.7,
+      "people": [
+        "mateus"
+      ],
+      "place": null,
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "sunshine"
+      ],
+      "concepts": [
+        "football",
+        "childhood"
+      ]
+    },
+    {
+      "id": "l08",
+      "title": "Thursday football with Dan",
+      "age": 22,
+      "valence": 0.6,
+      "intensity": 0.5,
+      "people": [
+        "dan"
+      ],
+      "place": "pitch",
+      "season": "autumn",
+      "weather": "rain",
+      "timeOfDay": "evening",
+      "cues": [
+        "rain"
+      ],
+      "concepts": [
+        "football",
+        "friendship"
+      ]
+    },
+    {
+      "id": "l09",
+      "title": "Dan's party the night before an exam",
+      "age": 21,
+      "valence": -0.5,
+      "intensity": 0.6,
+      "people": [
+        "dan"
+      ],
+      "place": "dorm",
+      "season": "spring",
+      "weather": "cloudy",
+      "timeOfDay": "night",
+      "cues": [
+        "noise"
+      ],
+      "concepts": [
+        "exam revision",
+        "feeling behind"
+      ]
+    },
+    {
+      "id": "l10",
+      "title": "Professor Okoro calling my draft weak",
+      "age": 22,
+      "valence": -0.7,
+      "intensity": 0.8,
+      "people": [
+        "okoro"
+      ],
+      "place": "lecture_hall",
+      "season": "autumn",
+      "weather": "cloudy",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "dissertation",
+        "being judged"
+      ]
+    },
+    {
+      "id": "l11",
+      "title": "Presenting in front of 200 people",
+      "age": 20,
+      "valence": -0.6,
+      "intensity": 0.75,
+      "people": [],
+      "place": "lecture_hall",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [
+        "heartbeat"
+      ],
+      "concepts": [
+        "being judged",
+        "panic"
+      ]
+    },
+    {
+      "id": "l12",
+      "title": "Inês laughing at my joke",
+      "age": 22,
+      "valence": 0.7,
+      "intensity": 0.6,
+      "people": [
+        "ines"
+      ],
+      "place": "library",
+      "season": "autumn",
+      "weather": "cloudy",
+      "timeOfDay": "afternoon",
+      "cues": [],
+      "concepts": [
+        "friendship"
+      ]
+    },
+    {
+      "id": "l13",
+      "title": "Freezing when Inês said hi",
+      "age": 22,
+      "valence": -0.4,
+      "intensity": 0.5,
+      "people": [
+        "ines"
+      ],
+      "place": "lecture_hall",
+      "season": "autumn",
+      "weather": "rain",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "being judged"
+      ]
+    },
+    {
+      "id": "l14",
+      "title": "Mum's custard tarts on my first day home",
+      "age": 21,
+      "valence": 0.85,
+      "intensity": 0.7,
+      "people": [
+        "mum",
+        "sofia"
+      ],
+      "place": "family_home",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "custard tarts"
+      ],
+      "concepts": [
+        "homesick"
+      ]
+    },
+    {
+      "id": "l15",
+      "title": "Saying goodbye at the airport",
+      "age": 18,
+      "valence": -0.5,
+      "intensity": 0.7,
+      "people": [
+        "mum",
+        "dad",
+        "sofia"
+      ],
+      "place": null,
+      "season": "autumn",
+      "weather": "cloudy",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "homesick"
+      ]
+    },
+    {
+      "id": "l16",
+      "title": "Finishing my first track",
+      "age": 20,
+      "valence": 0.75,
+      "intensity": 0.6,
+      "people": [],
+      "place": "dorm",
+      "season": "winter",
+      "weather": "snow",
+      "timeOfDay": "night",
+      "cues": [],
+      "concepts": [
+        "music production"
+      ]
+    },
+    {
+      "id": "l17",
+      "title": "All-nighter on instant noodles",
+      "age": 22,
+      "valence": -0.35,
+      "intensity": 0.5,
+      "people": [],
+      "place": "dorm",
+      "season": "winter",
+      "weather": "cloudy",
+      "timeOfDay": "night",
+      "cues": [
+        "instant noodles",
+        "energy drink",
+        "tired"
+      ],
+      "concepts": [
+        "dissertation",
+        "feeling behind"
+      ]
+    },
+    {
+      "id": "l18",
+      "title": "The internship rejection email",
+      "age": 22,
+      "valence": -0.7,
+      "intensity": 0.75,
+      "people": [],
+      "place": "dorm",
+      "season": "spring",
+      "weather": "rain",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "future career",
+        "failing"
+      ]
+    },
+    {
+      "id": "l19",
+      "title": "Mateus visiting campus",
+      "age": 21,
+      "valence": 0.75,
+      "intensity": 0.6,
+      "people": [
+        "mateus"
+      ],
+      "place": "dorm",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [],
+      "concepts": [
+        "friendship"
+      ]
+    },
+    {
+      "id": "l20",
+      "title": "Teaching Sofia to code",
+      "age": 22,
+      "valence": 0.6,
+      "intensity": 0.5,
+      "people": [
+        "sofia"
+      ],
+      "place": "family_home",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "coding"
+      ]
+    },
+    {
+      "id": "l21",
+      "title": "Grandpa in hospital",
+      "age": 20,
+      "valence": -0.75,
+      "intensity": 0.8,
+      "people": [
+        "avo",
+        "mum"
+      ],
+      "place": null,
+      "season": "winter",
+      "weather": "cloudy",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "homesick",
+        "guilt"
+      ]
+    },
+    {
+      "id": "l22",
+      "title": "Fixing the bug at 2 a.m.",
+      "age": 22,
+      "valence": 0.7,
+      "intensity": 0.6,
+      "people": [],
+      "place": "hackspace",
+      "season": "autumn",
+      "weather": "rain",
+      "timeOfDay": "night",
+      "cues": [
+        "coffee"
+      ],
+      "concepts": [
+        "coding"
+      ]
+    },
+    {
+      "id": "l23",
+      "title": "Library silence before finals",
+      "age": 21,
+      "valence": -0.3,
+      "intensity": 0.5,
+      "people": [],
+      "place": "library",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [],
+      "concepts": [
+        "exam revision"
+      ]
+    },
+    {
+      "id": "l24",
+      "title": "Dad saying he is proud",
+      "age": 21,
+      "valence": 0.85,
+      "intensity": 0.85,
+      "people": [
+        "dad"
+      ],
+      "place": "family_home",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "evening",
+      "cues": [
+        "bacalhau"
+      ],
+      "concepts": [
+        "Dad's expectations",
+        "future career"
+      ]
+    },
+    {
+      "id": "l25",
+      "title": "Noisy neighbours at 3 a.m.",
+      "age": 22,
+      "valence": -0.5,
+      "intensity": 0.5,
+      "people": [
+        "dan"
+      ],
+      "place": "dorm",
+      "season": "winter",
+      "weather": "cloudy",
+      "timeOfDay": "night",
+      "cues": [
+        "noise",
+        "tired"
+      ],
+      "concepts": [
+        "exam revision"
+      ]
+    },
+    {
+      "id": "l26",
+      "title": "Walking by the river in the fog",
+      "age": 22,
+      "valence": 0.3,
+      "intensity": 0.5,
+      "people": [],
+      "place": null,
+      "season": "autumn",
+      "weather": "fog",
+      "timeOfDay": "night",
+      "cues": [
+        "fog"
+      ],
+      "concepts": [
+        "future career",
+        "homesick"
+      ]
+    },
+    {
+      "id": "l27",
+      "title": "Resit exams in a heatwave",
+      "age": 20,
+      "valence": -0.6,
+      "intensity": 0.6,
+      "people": [],
+      "place": "exam_hall",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "heat"
+      ],
+      "concepts": [
+        "failing",
+        "exam revision"
+      ]
+    },
+    {
+      "id": "l28",
+      "title": "Chen asking me to start a company",
+      "age": 22,
+      "valence": 0.7,
+      "intensity": 0.65,
+      "people": [
+        "chen"
+      ],
+      "place": "hackspace",
+      "season": "spring",
+      "weather": "cloudy",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "future career",
+        "coding"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "dad",
+      "Dad's expectations",
+      0.8
+    ],
+    [
+      "failing",
+      "being judged",
+      0.7
+    ],
+    [
+      "panic",
+      "heartbeat",
+      0.7
+    ],
+    [
+      "avo",
+      "childhood",
+      0.6
+    ],
+    [
+      "coding",
+      "future career",
+      0.5
+    ],
+    [
+      "exam revision",
+      "failing",
+      0.5
+    ],
+    [
+      "dan",
+      "noise",
+      0.5
+    ],
+    [
+      "feeling behind",
+      "failing",
+      0.5
+    ]
+  ],
+  "scenes": [
+    {
+      "name": "Library the night before the exam",
+      "description": "Short on sleep, on energy drinks, revising alone.",
+      "scene": {
+        "location": "library",
+        "people": [],
+        "season": "winter",
+        "weather": "rain",
+        "temperatureC": 21,
+        "hour": 22.5,
+        "hoursSinceMeal": 6,
+        "food": "energy drink",
+        "noise": 0.15,
+        "activity": "work",
+        "sleepHours": 5,
+        "caffeine": true,
+        "events": [
+          {
+            "type": "threat",
+            "t": 0,
+            "duration": 60,
+            "strength": 0.15
+          }
+        ]
+      }
+    },
+    {
+      "name": "Noisy dorm, deadline tomorrow",
+      "description": "Dan has friends over; the dissertation is due in the morning.",
+      "scene": {
+        "location": "dorm",
+        "people": [
+          "dan"
+        ],
+        "season": "spring",
+        "weather": "cloudy",
+        "temperatureC": 23,
+        "hour": 23,
+        "hoursSinceMeal": 5,
+        "food": "instant noodles",
+        "noise": 0.85,
+        "activity": "work",
+        "sleepHours": 6,
+        "caffeine": true
+      }
+    },
+    {
+      "name": "Summer at Grandpa's farm",
+      "description": "Morning among the orange trees with Grandpa and Sofia.",
+      "scene": {
+        "location": "farm",
+        "people": [
+          "avo",
+          "sofia"
+        ],
+        "season": "summer",
+        "weather": "sunny",
+        "temperatureC": 27,
+        "hour": 10,
+        "hoursSinceMeal": 1,
+        "food": null,
+        "noise": 0.1,
+        "activity": "rest",
+        "sleepHours": 9,
+        "caffeine": false
+      }
+    },
+    {
+      "name": "Meeting with Professor Okoro",
+      "description": "Discussing the dissertation draft in the lecture theatre.",
+      "scene": {
+        "location": "lecture_hall",
+        "people": [
+          "okoro"
+        ],
+        "season": "autumn",
+        "weather": "cloudy",
+        "temperatureC": 18,
+        "hour": 11,
+        "hoursSinceMeal": 4,
+        "food": null,
+        "noise": 0.3,
+        "activity": "work",
+        "sleepHours": 6,
+        "caffeine": false
+      }
+    },
+    {
+      "name": "Thursday football in the rain",
+      "description": "Five-a-side with Dan after lectures.",
+      "scene": {
+        "location": "pitch",
+        "people": [
+          "dan"
+        ],
+        "season": "autumn",
+        "weather": "rain",
+        "temperatureC": 11,
+        "hour": 19,
+        "hoursSinceMeal": 3,
+        "food": null,
+        "noise": 0.5,
+        "activity": "exercise",
+        "sleepHours": 7,
+        "caffeine": false
+      }
+    }
+  ]
+}

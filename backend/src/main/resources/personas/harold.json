@@ -1,0 +1,982 @@
+{
+  "id": "harold",
+  "name": "Harold Bennett",
+  "age": 68,
+  "occupation": "Retired history teacher",
+  "home": "A cottage with a large garden in the village of Little Wexcombe (fictional)",
+  "bio": "Warm, steady and reflective. Harold taught history for 38 years and has meditated every morning for twenty. His wife Margaret died three years ago; grief still visits, but he has learned to let it come and go. He tends the garden they planted together, adores his grandchildren Lily and Tom, and feels the cold in his joints.",
+  "personality": {
+    "openness": 0.7,
+    "conscientiousness": 0.75,
+    "extraversion": 0.45,
+    "agreeableness": 0.8,
+    "neuroticism": 0.25,
+    "mindfulness": 0.75
+  },
+  "sensitivities": {
+    "seasonal": 0.4,
+    "heat": 0.5,
+    "cold": 0.75,
+    "noise": 0.4,
+    "hunger": 0.4,
+    "social": 0.4
+  },
+  "sleepNeedHours": 7,
+  "workGoals": [
+    "the garden",
+    "history club talk"
+  ],
+  "concepts": [
+    {
+      "name": "grief",
+      "category": "worry",
+      "valence": -0.6,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "Margaret's illness",
+      "category": "worry",
+      "valence": -0.85,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "growing old",
+      "category": "worry",
+      "valence": -0.3,
+      "selfRelevance": 0.8
+    },
+    {
+      "name": "the garden",
+      "category": "pleasure",
+      "valence": 0.75,
+      "selfRelevance": 0.7
+    },
+    {
+      "name": "teaching",
+      "category": "self",
+      "valence": 0.7,
+      "selfRelevance": 0.8
+    },
+    {
+      "name": "history",
+      "category": "pleasure",
+      "valence": 0.7,
+      "selfRelevance": 0.7
+    },
+    {
+      "name": "meditation",
+      "category": "self",
+      "valence": 0.6,
+      "selfRelevance": 0.7
+    },
+    {
+      "name": "loneliness",
+      "category": "worry",
+      "valence": -0.6,
+      "selfRelevance": 0.9
+    },
+    {
+      "name": "gratitude",
+      "category": "self",
+      "valence": 0.75,
+      "selfRelevance": 0.8
+    },
+    {
+      "name": "stiff joints",
+      "category": "body",
+      "valence": -0.4,
+      "selfRelevance": 0.6
+    },
+    {
+      "name": "history club talk",
+      "category": "work",
+      "valence": 0.4,
+      "selfRelevance": 0.6
+    },
+    {
+      "name": "birdsong",
+      "category": "environment",
+      "valence": 0.6,
+      "selfRelevance": 0.4
+    },
+    {
+      "name": "jazz records",
+      "category": "pleasure",
+      "valence": 0.6,
+      "selfRelevance": 0.5
+    },
+    {
+      "name": "friendship",
+      "category": "self",
+      "valence": 0.6,
+      "selfRelevance": 0.7
+    }
+  ],
+  "people": [
+    {
+      "id": "margaret",
+      "name": "Margaret",
+      "relation": "late wife (died 3 years ago)",
+      "valence": 0.9,
+      "closeness": 1.0
+    },
+    {
+      "id": "david",
+      "name": "David",
+      "relation": "son",
+      "valence": 0.7,
+      "closeness": 0.8
+    },
+    {
+      "id": "emily",
+      "name": "Emily",
+      "relation": "daughter-in-law",
+      "valence": 0.6,
+      "closeness": 0.6
+    },
+    {
+      "id": "lily",
+      "name": "Lily",
+      "relation": "granddaughter, 8",
+      "valence": 0.95,
+      "closeness": 0.9
+    },
+    {
+      "id": "tom",
+      "name": "Tom",
+      "relation": "grandson, 12",
+      "valence": 0.85,
+      "closeness": 0.85
+    },
+    {
+      "id": "arthur",
+      "name": "Arthur",
+      "relation": "old friend",
+      "valence": 0.7,
+      "closeness": 0.7
+    },
+    {
+      "id": "mrs_patel",
+      "name": "Mrs Patel",
+      "relation": "neighbour",
+      "valence": 0.6,
+      "closeness": 0.5
+    },
+    {
+      "id": "sarah",
+      "name": "Sarah",
+      "relation": "former student",
+      "valence": 0.6,
+      "closeness": 0.4
+    },
+    {
+      "id": "dr_harris",
+      "name": "Dr Harris",
+      "relation": "GP",
+      "valence": 0.15,
+      "closeness": 0.4
+    },
+    {
+      "id": "father",
+      "name": "Father",
+      "relation": "late father",
+      "valence": 0.5,
+      "closeness": 0.6
+    }
+  ],
+  "places": [
+    {
+      "id": "garden",
+      "name": "The back garden",
+      "kind": "nature",
+      "valence": 0.8
+    },
+    {
+      "id": "kitchen",
+      "name": "Cottage kitchen",
+      "kind": "home",
+      "valence": 0.5
+    },
+    {
+      "id": "school",
+      "name": "Wexcombe Grammar School",
+      "kind": "work",
+      "valence": 0.6
+    },
+    {
+      "id": "hospice",
+      "name": "St Agnes hospice",
+      "kind": "care",
+      "valence": -0.7
+    },
+    {
+      "id": "pub",
+      "name": "The Plough",
+      "kind": "social",
+      "valence": 0.5
+    },
+    {
+      "id": "lake",
+      "name": "Hollin Lake",
+      "kind": "nature",
+      "valence": 0.8
+    },
+    {
+      "id": "village_hall",
+      "name": "Village hall",
+      "kind": "community",
+      "valence": 0.4
+    },
+    {
+      "id": "davids_house",
+      "name": "David's house in the city",
+      "kind": "home",
+      "valence": 0.5
+    }
+  ],
+  "foods": [
+    {
+      "name": "Margaret's apple crumble",
+      "liking": 0.9
+    },
+    {
+      "name": "plums from the tree",
+      "liking": 0.7
+    },
+    {
+      "name": "toast and marmalade",
+      "liking": 0.6
+    },
+    {
+      "name": "fish and chips",
+      "liking": 0.6
+    },
+    {
+      "name": "black tea",
+      "liking": 0.5
+    }
+  ],
+  "memories": [
+    {
+      "id": "h01",
+      "title": "Our wedding at the village hall",
+      "age": 26,
+      "valence": 0.95,
+      "intensity": 0.9,
+      "people": [
+        "margaret",
+        "arthur"
+      ],
+      "place": "village_hall",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "jazz records"
+      ],
+      "concepts": [
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h02",
+      "title": "Margaret's diagnosis",
+      "age": 64,
+      "valence": -0.85,
+      "intensity": 0.9,
+      "people": [
+        "margaret",
+        "dr_harris"
+      ],
+      "place": null,
+      "season": "autumn",
+      "weather": "rain",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "Margaret's illness"
+      ]
+    },
+    {
+      "id": "h03",
+      "title": "Holding Margaret's hand at the hospice",
+      "age": 65,
+      "valence": -0.7,
+      "intensity": 0.95,
+      "people": [
+        "margaret",
+        "david"
+      ],
+      "place": "hospice",
+      "season": "winter",
+      "weather": "snow",
+      "timeOfDay": "night",
+      "cues": [
+        "darkness"
+      ],
+      "concepts": [
+        "grief",
+        "Margaret's illness"
+      ]
+    },
+    {
+      "id": "h04",
+      "title": "Planting the plum tree with Margaret",
+      "age": 40,
+      "valence": 0.85,
+      "intensity": 0.8,
+      "people": [
+        "margaret"
+      ],
+      "place": "garden",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [
+        "birdsong"
+      ],
+      "concepts": [
+        "the garden"
+      ]
+    },
+    {
+      "id": "h05",
+      "title": "Sunday apple crumble with Margaret",
+      "age": 50,
+      "valence": 0.85,
+      "intensity": 0.7,
+      "people": [
+        "margaret",
+        "david"
+      ],
+      "place": "kitchen",
+      "season": "autumn",
+      "weather": "rain",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "Margaret's apple crumble"
+      ],
+      "concepts": [
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h06",
+      "title": "My first day as a teacher",
+      "age": 24,
+      "valence": 0.6,
+      "intensity": 0.7,
+      "people": [],
+      "place": "school",
+      "season": "autumn",
+      "weather": "cloudy",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "teaching"
+      ]
+    },
+    {
+      "id": "h07",
+      "title": "Sarah's letter thanking me",
+      "age": 60,
+      "valence": 0.85,
+      "intensity": 0.7,
+      "people": [
+        "sarah"
+      ],
+      "place": "kitchen",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "teaching",
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h08",
+      "title": "My first silent retreat",
+      "age": 48,
+      "valence": 0.7,
+      "intensity": 0.7,
+      "people": [],
+      "place": "lake",
+      "season": "spring",
+      "weather": "fog",
+      "timeOfDay": "morning",
+      "cues": [
+        "breath",
+        "fog"
+      ],
+      "concepts": [
+        "meditation"
+      ]
+    },
+    {
+      "id": "h09",
+      "title": "The empty first Monday of retirement",
+      "age": 63,
+      "valence": -0.4,
+      "intensity": 0.6,
+      "people": [],
+      "place": "kitchen",
+      "season": "winter",
+      "weather": "cloudy",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "growing old",
+        "loneliness"
+      ]
+    },
+    {
+      "id": "h10",
+      "title": "Fishing with David at Hollin Lake",
+      "age": 45,
+      "valence": 0.85,
+      "intensity": 0.75,
+      "people": [
+        "david"
+      ],
+      "place": "lake",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [
+        "sunshine"
+      ],
+      "concepts": [
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h11",
+      "title": "Teaching Lily to plant beans",
+      "age": 67,
+      "valence": 0.9,
+      "intensity": 0.75,
+      "people": [
+        "lily"
+      ],
+      "place": "garden",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "birdsong"
+      ],
+      "concepts": [
+        "the garden",
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h12",
+      "title": "Tom beating me at chess",
+      "age": 68,
+      "valence": 0.7,
+      "intensity": 0.5,
+      "people": [
+        "tom"
+      ],
+      "place": "kitchen",
+      "season": "winter",
+      "weather": "rain",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h13",
+      "title": "Arthur's stories at The Plough",
+      "age": 66,
+      "valence": 0.65,
+      "intensity": 0.5,
+      "people": [
+        "arthur"
+      ],
+      "place": "pub",
+      "season": "winter",
+      "weather": "rain",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "friendship",
+        "history"
+      ]
+    },
+    {
+      "id": "h14",
+      "title": "Slipping on the icy path",
+      "age": 67,
+      "valence": -0.6,
+      "intensity": 0.65,
+      "people": [],
+      "place": "garden",
+      "season": "winter",
+      "weather": "snow",
+      "timeOfDay": "morning",
+      "cues": [
+        "cold",
+        "stiff joints"
+      ],
+      "concepts": [
+        "growing old"
+      ]
+    },
+    {
+      "id": "h15",
+      "title": "The first Christmas without Margaret",
+      "age": 65,
+      "valence": -0.8,
+      "intensity": 0.85,
+      "people": [
+        "david",
+        "emily",
+        "lily",
+        "tom"
+      ],
+      "place": "davids_house",
+      "season": "winter",
+      "weather": "snow",
+      "timeOfDay": "evening",
+      "cues": [
+        "darkness"
+      ],
+      "concepts": [
+        "grief",
+        "loneliness"
+      ]
+    },
+    {
+      "id": "h16",
+      "title": "Scattering Margaret's ashes at the lake",
+      "age": 65,
+      "valence": -0.4,
+      "intensity": 0.85,
+      "people": [
+        "david"
+      ],
+      "place": "lake",
+      "season": "spring",
+      "weather": "fog",
+      "timeOfDay": "morning",
+      "cues": [
+        "fog"
+      ],
+      "concepts": [
+        "grief",
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h17",
+      "title": "Father's war stories by the fire",
+      "age": 10,
+      "valence": 0.4,
+      "intensity": 0.6,
+      "people": [
+        "father"
+      ],
+      "place": "kitchen",
+      "season": "winter",
+      "weather": "storm",
+      "timeOfDay": "night",
+      "cues": [
+        "storm"
+      ],
+      "concepts": [
+        "history"
+      ]
+    },
+    {
+      "id": "h18",
+      "title": "The heatwave that killed the roses",
+      "age": 66,
+      "valence": -0.4,
+      "intensity": 0.5,
+      "people": [],
+      "place": "garden",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "heat"
+      ],
+      "concepts": [
+        "the garden",
+        "growing old"
+      ]
+    },
+    {
+      "id": "h19",
+      "title": "Leading the history club walk",
+      "age": 67,
+      "valence": 0.7,
+      "intensity": 0.6,
+      "people": [
+        "mrs_patel",
+        "arthur"
+      ],
+      "place": "village_hall",
+      "season": "autumn",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [],
+      "concepts": [
+        "history club talk",
+        "history"
+      ]
+    },
+    {
+      "id": "h20",
+      "title": "Mrs Patel bringing soup after the funeral",
+      "age": 65,
+      "valence": 0.6,
+      "intensity": 0.6,
+      "people": [
+        "mrs_patel"
+      ],
+      "place": "kitchen",
+      "season": "winter",
+      "weather": "rain",
+      "timeOfDay": "evening",
+      "cues": [],
+      "concepts": [
+        "gratitude",
+        "loneliness"
+      ]
+    },
+    {
+      "id": "h21",
+      "title": "Dancing with Margaret to jazz records",
+      "age": 55,
+      "valence": 0.9,
+      "intensity": 0.8,
+      "people": [
+        "margaret"
+      ],
+      "place": "kitchen",
+      "season": "winter",
+      "weather": "rain",
+      "timeOfDay": "night",
+      "cues": [
+        "jazz records"
+      ],
+      "concepts": [
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h22",
+      "title": "A student I could not help",
+      "age": 50,
+      "valence": -0.5,
+      "intensity": 0.6,
+      "people": [],
+      "place": "school",
+      "season": "spring",
+      "weather": "cloudy",
+      "timeOfDay": "afternoon",
+      "cues": [],
+      "concepts": [
+        "teaching"
+      ]
+    },
+    {
+      "id": "h23",
+      "title": "Plums from our tree",
+      "age": 60,
+      "valence": 0.7,
+      "intensity": 0.6,
+      "people": [
+        "margaret"
+      ],
+      "place": "garden",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [
+        "plums from the tree"
+      ],
+      "concepts": [
+        "the garden"
+      ]
+    },
+    {
+      "id": "h24",
+      "title": "Learning to breathe through grief",
+      "age": 66,
+      "valence": 0.5,
+      "intensity": 0.7,
+      "people": [],
+      "place": "garden",
+      "season": "spring",
+      "weather": "sunny",
+      "timeOfDay": "morning",
+      "cues": [
+        "breath",
+        "birdsong"
+      ],
+      "concepts": [
+        "meditation",
+        "grief"
+      ]
+    },
+    {
+      "id": "h25",
+      "title": "Lily's drawing of the garden",
+      "age": 68,
+      "valence": 0.85,
+      "intensity": 0.6,
+      "people": [
+        "lily",
+        "emily"
+      ],
+      "place": "davids_house",
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "afternoon",
+      "cues": [],
+      "concepts": [
+        "the garden",
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h26",
+      "title": "The doctor's warning about my heart",
+      "age": 67,
+      "valence": -0.6,
+      "intensity": 0.7,
+      "people": [
+        "dr_harris"
+      ],
+      "place": null,
+      "season": "autumn",
+      "weather": "cloudy",
+      "timeOfDay": "morning",
+      "cues": [
+        "heartbeat"
+      ],
+      "concepts": [
+        "growing old"
+      ]
+    },
+    {
+      "id": "h27",
+      "title": "Fish and chips by the harbour with Margaret",
+      "age": 35,
+      "valence": 0.8,
+      "intensity": 0.7,
+      "people": [
+        "margaret"
+      ],
+      "place": null,
+      "season": "summer",
+      "weather": "sunny",
+      "timeOfDay": "evening",
+      "cues": [
+        "fish and chips"
+      ],
+      "concepts": [
+        "gratitude"
+      ]
+    },
+    {
+      "id": "h28",
+      "title": "Sitting with the morning frost",
+      "age": 68,
+      "valence": 0.6,
+      "intensity": 0.5,
+      "people": [],
+      "place": "garden",
+      "season": "winter",
+      "weather": "fog",
+      "timeOfDay": "morning",
+      "cues": [
+        "cold",
+        "breath"
+      ],
+      "concepts": [
+        "meditation"
+      ]
+    }
+  ],
+  "links": [
+    [
+      "margaret",
+      "grief",
+      0.7
+    ],
+    [
+      "margaret",
+      "the garden",
+      0.6
+    ],
+    [
+      "growing old",
+      "stiff joints",
+      0.6
+    ],
+    [
+      "cold",
+      "stiff joints",
+      0.6
+    ],
+    [
+      "meditation",
+      "breath",
+      0.8
+    ],
+    [
+      "lily",
+      "the garden",
+      0.5
+    ],
+    [
+      "history",
+      "teaching",
+      0.6
+    ],
+    [
+      "birdsong",
+      "garden",
+      0.5
+    ]
+  ],
+  "scenes": [
+    {
+      "name": "Frosty morning meditation in the garden",
+      "description": "Sitting on the bench at dawn, breathing with the frost.",
+      "scene": {
+        "location": "garden",
+        "people": [],
+        "season": "winter",
+        "weather": "fog",
+        "temperatureC": 1,
+        "hour": 7,
+        "hoursSinceMeal": 11,
+        "food": null,
+        "noise": 0.05,
+        "activity": "meditate",
+        "sleepHours": 7,
+        "caffeine": false
+      }
+    },
+    {
+      "name": "Anniversary evening alone",
+      "description": "Their wedding anniversary; he bakes Margaret's crumble and the rain comes down.",
+      "scene": {
+        "location": "kitchen",
+        "people": [],
+        "season": "winter",
+        "weather": "rain",
+        "temperatureC": 17,
+        "hour": 20,
+        "hoursSinceMeal": 3,
+        "food": "Margaret's apple crumble",
+        "noise": 0.05,
+        "activity": "rest",
+        "sleepHours": 6,
+        "caffeine": false,
+        "events": [
+          {
+            "t": 15,
+            "duration": 3,
+            "type": "cue",
+            "concept": "grief",
+            "strength": 0.6
+          },
+          {
+            "t": 38,
+            "duration": 3,
+            "type": "cue",
+            "concept": "loneliness",
+            "strength": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "Anniversary evening, meditating",
+      "description": "The same evening, but he sits with his breath for a while.",
+      "scene": {
+        "location": "kitchen",
+        "people": [],
+        "season": "winter",
+        "weather": "rain",
+        "temperatureC": 17,
+        "hour": 20,
+        "hoursSinceMeal": 3,
+        "food": "Margaret's apple crumble",
+        "noise": 0.05,
+        "activity": "meditate",
+        "sleepHours": 6,
+        "caffeine": false,
+        "events": [
+          {
+            "t": 15,
+            "duration": 3,
+            "type": "cue",
+            "concept": "grief",
+            "strength": 0.6
+          },
+          {
+            "t": 38,
+            "duration": 3,
+            "type": "cue",
+            "concept": "loneliness",
+            "strength": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sunday in the garden with the grandchildren",
+      "description": "Lily and Tom help pick plums; David is visiting.",
+      "scene": {
+        "location": "garden",
+        "people": [
+          "lily",
+          "tom",
+          "david"
+        ],
+        "season": "summer",
+        "weather": "sunny",
+        "temperatureC": 22,
+        "hour": 14,
+        "hoursSinceMeal": 2,
+        "food": "plums from the tree",
+        "noise": 0.4,
+        "activity": "social",
+        "sleepHours": 7,
+        "caffeine": false
+      }
+    },
+    {
+      "name": "Pub night with Arthur",
+      "description": "Fish and chips and old stories at The Plough on a wet autumn night.",
+      "scene": {
+        "location": "pub",
+        "people": [
+          "arthur"
+        ],
+        "season": "autumn",
+        "weather": "rain",
+        "temperatureC": 12,
+        "hour": 20,
+        "hoursSinceMeal": 2,
+        "food": "fish and chips",
+        "noise": 0.55,
+        "activity": "social",
+        "sleepHours": 7,
+        "caffeine": false
+      }
+    }
+  ]
+}

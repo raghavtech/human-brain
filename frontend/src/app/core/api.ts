@@ -35,6 +35,36 @@ export interface ExperimentDesign {
 export interface DesignResponse { design: ExperimentDesign; mode: string; model: string | null; note: string | null; sources: Passage[]; }
 export type Effects = Record<string, number>;
 
+// ---------- Persona Lab ----------
+export interface PersonaSummary { id: string; name: string; age: number; occupation: string; bio: string; people: number; places: number; memories: number; scenes: string[]; }
+export interface PersonaPerson { id: string; name: string; relation: string; valence: number; closeness: number; note?: string; }
+export interface PersonaPlace { id: string; name: string; kind: string; valence: number; note?: string; }
+export interface PersonaMemory { id: string; title: string; age: number; valence: number; intensity: number; people: string[]; place: string | null; season: string; weather: string; timeOfDay: string; cues: string[]; concepts: string[]; }
+export interface Scene {
+  location: string | null; people: string[]; season: string; weather: string; temperatureC: number; hour: number;
+  hoursSinceMeal: number; food: string | null; noise: number; activity: string; sleepHours: number; caffeine: boolean;
+  events?: { t: number; duration: number; type: string; concept: string; strength: number }[];
+}
+export interface Persona {
+  id: string; name: string; age: number; occupation: string; home: string; bio: string;
+  personality: Record<string, number>; sensitivities: Record<string, number>; sleepNeedHours: number; workGoals: string[];
+  concepts: { name: string; category: string; valence: number; selfRelevance: number }[];
+  people: PersonaPerson[]; places: PersonaPlace[]; foods: { name: string; liking: number }[]; memories: PersonaMemory[];
+  links: unknown[]; scenes: { name: string; description: string; scene: Scene }[];
+}
+export interface MemorySurfaced { title: string; times: number; seconds: number; firstAtSec: number; valence: number; triggers: string[]; source: string; }
+export interface Theme { name: string; category: string; share: number; valence: number; }
+export interface Factor { label: string; detail: string; deltas: Record<string, number>; }
+export interface PersonaRun extends SimulationResult {
+  persona: { id: string; name: string }; sceneUsed: Scene; sceneDescription: string; factors: Factor[];
+  setpoints: Record<string, number>; daylight: number; memoriesSurfaced: MemorySurfaced[]; themes: Theme[];
+  peopleOnMind: Theme[]; warnings: string[]; conceptCount: number;
+}
+export interface PersonaCompare { labelA: string; labelB: string; a: PersonaRun; b: PersonaRun; delta: Record<string, number>;
+  memoriesOnlyInA: string[]; memoriesOnlyInB: string[]; memoriesInBoth: string[]; }
+export interface PersonaValidation { valid: boolean; errors: string[]; warnings: string[]; summary?: PersonaSummary; }
+
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private http = inject(HttpClient);
@@ -51,9 +81,19 @@ export class Api {
   experiment<T = any>(name: 'fear' | 'bandit' | 'perception' | 'column' | 'decision', body: unknown = {}): Observable<T> {
     return this.http.post<T>(`/api/experiments/${name}`, body);
   }
-  ask(question: string, simulation: { scenarioName: string; metrics: Metrics; overrides?: Record<string, number> } | null): Observable<Answer> {
+  ask(question: string, simulation: Record<string, unknown> | null): Observable<Answer> {
     return this.http.post<Answer>('/api/ai/ask', { question, simulation });
   }
   design(question: string): Observable<DesignResponse> { return this.http.post<DesignResponse>('/api/ai/design', { question }); }
   aiStatus(): Observable<Record<string, unknown>> { return this.http.get<Record<string, unknown>>('/api/ai/status'); }
+
+  personas(): Observable<PersonaSummary[]> { return this.http.get<PersonaSummary[]>('/api/personas'); }
+  persona(id: string): Observable<Persona> { return this.http.get<Persona>(`/api/personas/${id}`); }
+  simulatePersona(who: { personaId?: string; persona?: Persona }, scene: Scene, durationSec: number, seed: number): Observable<PersonaRun> {
+    return this.http.post<PersonaRun>('/api/personas/simulate', { ...who, scene, durationSec, seed });
+  }
+  comparePersona(who: { personaId?: string; persona?: Persona }, sceneA: Scene, sceneB: Scene, labelA: string, labelB: string, durationSec: number, seed: number): Observable<PersonaCompare> {
+    return this.http.post<PersonaCompare>('/api/personas/compare', { ...who, sceneA, sceneB, labelA, labelB, durationSec, seed });
+  }
+  validatePersona(persona: unknown): Observable<PersonaValidation> { return this.http.post<PersonaValidation>('/api/personas/validate', { persona }); }
 }
