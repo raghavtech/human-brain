@@ -1,6 +1,10 @@
 # NeuroSim: a multi-scale brain emulation lab
 
-A Java/Spring Boot simulation engine and Angular UI for studying how thoughts form and how brain chemistry, stress, sleep, drugs and clinical-like profiles change them. The model runs at three linked levels: spiking neurons, a 15-region whole-brain model, and a cognitive layer where thoughts are competing attractors. A neuromodulator system connects all three. A RAG-grounded Claude advisor explains the results and designs new experiments.
+![NeuroSim: a glowing emulated brain releasing thoughts (a coffee cup, a beach, a clock, a house) while a researcher adjusts brain-chemistry controls](docs/assets/images/neurosim-hero.jpg)
+
+*Change the brain's chemistry, watch its thoughts change, and ask an AI why.*
+
+A Java/Spring Boot simulation engine and Angular UI for studying how thoughts form and how brain chemistry, stress, sleep, drugs and clinical-like profiles change them. The model runs at three linked levels: spiking neurons, a 15-region whole-brain model, and a cognitive layer where thoughts are competing attractors. A neuromodulator system connects all three. A RAG-grounded AI advisor (a local model via Ollama by default, or Claude) explains the results and designs new experiments.
 
 See **[BLUEPRINT.md](BLUEPRINT.md)** for the architecture, the equations and the validation strategy.
 
