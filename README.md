@@ -12,7 +12,7 @@ See **[BLUEPRINT.md](BLUEPRINT.md)** for the architecture, the equations and the
 
 The first tab of the app. Pick a (fictional) person, set their world, and watch their stream of thought form:
 
-- **Three sample personas** in `backend/src/main/resources/personas/`: Maya (night-shift ICU nurse, grieving her grandmother), Leo (anxious final-year student) and Harold (retired teacher and widower who meditates). Each has a personality, sensitivities, 9–10 people, 8–9 places, foods, 28–30 tagged memories and 5 preset scenes.
+- **Three sample personas** in `backend/src/main/resources/personas/`: Maya (night-shift ICU nurse, grieving her grandmother), Leo (anxious final-year student) and Harold (retired teacher and widower who meditates). Each has an illustrated portrait (`frontend/public/avatars/`), a personality, sensitivities, 9–10 people, 8–9 places, foods, 28–30 tagged memories and 5 preset scenes.
 - **Scene editor:** where they are, who's there, season, weather, temperature, time of day, hunger and food, noise, sleep, caffeine and activity (rest, work, social, exercise, commute, meditate).
 - **What you see:** the thought chain; which memories surfaced and *what brought them back* (same place, a person present, the rain, the smell of a food); what's on their mind; and how each part of the surroundings shifted their brain chemistry.
 - **Compare two scenes:** copy A to B, change one thing, and see exactly what that change did to their mind.

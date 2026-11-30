@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Illustrated portrait of Maya Okafor, a fictional ICU nurse">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#e3f8f1"/><stop offset="1" stop-color="#8fd3c1"/></radialGradient>
+  </defs>
+  <rect width="160" height="160" fill="url(#bg)"/>
+  <circle cx="132" cy="28" r="10" fill="#fff" opacity=".35"/><circle cx="24" cy="120" r="14" fill="#fff" opacity=".2"/>
+  <!-- curly hair, back -->
+  <g fill="#2b1b14">
+    <circle cx="80" cy="34" r="30"/><circle cx="54" cy="44" r="20"/><circle cx="106" cy="44" r="20"/>
+    <circle cx="60" cy="24" r="15"/><circle cx="100" cy="24" r="15"/><circle cx="80" cy="16" r="16"/>
+    <ellipse cx="80" cy="66" rx="38" ry="32"/>
+  </g>
+  <!-- scrubs, neck -->
+  <path d="M18 160 Q22 124 58 116 L102 116 Q138 124 142 160 Z" fill="#2a9d8f"/>
+  <path d="M68 104 L92 104 L92 120 L80 134 L68 120 Z" fill="#7a4b30"/>
+  <path d="M60 116 L80 140 L100 116" fill="none" stroke="#21867a" stroke-width="3" stroke-linejoin="round"/>
+  <!-- stethoscope -->
+  <path d="M60 117 C54 138 66 150 80 150" fill="none" stroke="#4b5563" stroke-width="3" stroke-linecap="round"/>
+  <path d="M100 117 C104 130 100 140 94 146" fill="none" stroke="#4b5563" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="81" cy="150" r="5" fill="#d1d5db" stroke="#4b5563" stroke-width="2"/>
+  <!-- head -->
+  <ellipse cx="50" cy="78" rx="5" ry="7" fill="#7a4b30"/><ellipse cx="110" cy="78" rx="5" ry="7" fill="#7a4b30"/>
+  <circle cx="50" cy="88" r="3.5" fill="none" stroke="#e9c46a" stroke-width="2"/><circle cx="110" cy="88" r="3.5" fill="none" stroke="#e9c46a" stroke-width="2"/>
+  <ellipse cx="80" cy="76" rx="30" ry="35" fill="#8d5a3b"/>
+  <!-- hairline -->
+  <path d="M49 70 Q50 40 80 38 Q110 40 111 70 Q104 52 80 51 Q58 52 49 70 Z" fill="#2b1b14"/>
+  <!-- face -->
+  <path d="M63 66 Q69 62 75 65" fill="none" stroke="#2b1b14" stroke-width="3" stroke-linecap="round"/>
+  <path d="M85 65 Q91 62 97 66" fill="none" stroke="#2b1b14" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="69" cy="75" rx="3.4" ry="4" fill="#1f130e"/><ellipse cx="91" cy="75" rx="3.4" ry="4" fill="#1f130e"/>
+  <circle cx="70.2" cy="73.6" r="1.1" fill="#fff"/><circle cx="92.2" cy="73.6" r="1.1" fill="#fff"/>
+  <path d="M77 79 Q75 86 80 87 Q85 86 83 79" fill="none" stroke="#6b3f26" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="63" cy="88" r="6" fill="#d9776a" opacity=".35"/><circle cx="97" cy="88" r="6" fill="#d9776a" opacity=".35"/>
+  <path d="M68 93 Q80 106 92 93 Z" fill="#fff" stroke="#4a2416" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

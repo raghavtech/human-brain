@@ -50,7 +50,7 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
       <div class="pick">
         @for (p of builtins(); track p.id) {
           <button class="person-card" [class.on]="selectedId() === p.id" (click)="choose(p.id)">
-            <span class="avatar">{{ initials(p.name) }}</span>
+            @if (avatar(p.id); as src) { <img class="avatar face" [src]="src" alt="" /> } @else { <span class="avatar">{{ initials(p.name) }}</span> }
             <span><b>{{ p.name }}</b><small>{{ p.age }} · {{ p.occupation }}</small></span>
           </button>
         }
@@ -59,7 +59,8 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
           @for (p of savedPersonas(); track p.id) {
             <div class="saved-row">
               <button class="person-card" [class.on]="selectedId() === p.id" (click)="choose(p.id)">
-                <span class="avatar saved">{{ initials(p.name) }}</span>
+                @if (avatar(p.id, p.baseId); as src) { <span class="face-wrap"><img class="avatar face" [src]="src" alt="" /><i class="saved-badge" title="Saved version">✓</i></span> }
+                @else { <span class="avatar saved">{{ initials(p.name) }}</span> }
                 <span><b>{{ p.name }}</b><small>{{ p.note || 'saved version' }}</small></span>
               </button>
               <button class="x" (click)="deleteSaved(p)" title="Delete this saved version">×</button>
@@ -80,6 +81,11 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
       @if (customErrors().length) { <div class="error">@for (e of customErrors(); track e) { <div>{{ e }}</div> }</div> }
 
       @if (persona(); as p) {
+        <div class="profile">
+          @if (avatar(selectedId(), selectedBaseId()); as src) { <img class="portrait" [src]="src" [alt]="'Illustrated portrait of ' + p.name" /> }
+          @else { <span class="portrait initials">{{ initials(p.name) }}</span> }
+          <div><b>{{ p.name }}</b><small>{{ p.age }} · {{ p.occupation }}</small>@if (selectedBaseId()) { <small class="saved-tag">saved version</small> }</div>
+        </div>
         <p class="bio">{{ p.bio }}</p>
         <div class="traits">
           @for (t of traitRows(); track t.k) {
@@ -493,6 +499,16 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
     .person-card.on { border-color: var(--accent); background: rgba(61,111,182,.08); }
     .person-card small { display: block; color: var(--muted); font-size: 11.5px; }
     .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+    .avatar.face { padding: 0; object-fit: cover; background: var(--surface-2); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--border); }
+    .person-card.on .avatar.face { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
+    .face-wrap { position: relative; flex: none; display: inline-flex; }
+    .saved-badge { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; background: #59a14f; color: #fff;
+      font-size: 9px; font-style: normal; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--surface); }
+    .profile { display: flex; gap: 12px; align-items: center; margin: 14px 0 4px; }
+    .profile b { display: block; font-size: 15px; } .profile small { display: block; color: var(--muted); font-size: 12px; }
+    .profile .saved-tag { color: #59a14f; }
+    .portrait { width: 76px; height: 76px; border-radius: 50%; flex: none; object-fit: cover; box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--accent); }
+    .portrait.initials { background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 24px; font-weight: 700; }
     .avatar.custom { background: #b07aa1; } .avatar.saved { background: #59a14f; }
     .saved-lbl { margin: 6px 0 0; } .saved-row, .hist-row { display: flex; gap: 2px; align-items: center; } .saved-row .person-card { flex: 1; min-width: 0; }
     .x { border: none; background: none; color: var(--muted); font-size: 16px; padding: 0 6px; }
@@ -1054,6 +1070,10 @@ export class PersonaLabPage {
   }
 
   // ---------- view helpers ----------
+  /** Illustrated faces for the sample personas (saved versions inherit their original's face). */
+  private static readonly FACES: Record<string, string> = { maya: 'avatars/maya.svg', leo: 'avatars/leo.svg', harold: 'avatars/harold.svg' };
+  avatar(id: string, baseId?: string | null) { return PersonaLabPage.FACES[id] ?? (baseId ? PersonaLabPage.FACES[baseId] : undefined) ?? null; }
+  readonly selectedBaseId = computed(() => this.personas().find(p => p.id === this.selectedId())?.baseId ?? null);
   initials(n: string) { return n.split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase(); }
   vc(v: number) { return valenceColor(v); }
   cat(c: string) { return CATEGORY[c] ?? CATEGORY['topic']; }
