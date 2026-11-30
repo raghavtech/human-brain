@@ -57,7 +57,20 @@ public class Brain {
     private final Random rng;
 
     /** Standing per-concept pull from the surroundings (context-dependent recall); null = none. */
-    private final double[] contextBias;
+    private double[] contextBias;
+
+    /** A part of a day: from {@code start} (s) the chemistry retargets and the context pull changes. */
+    public record Segment(double start, Map<String, Double> setpoints, double[] contextBias, double gapHours) {}
+    private List<Segment> segments = List.of();
+
+    /** Run several scenes back to back as one continuous mind (see PersonaSimulator.runDay). */
+    public Brain withSegments(List<Segment> segs) {
+        for (Segment g : segs)
+            if (g.contextBias() != null && g.contextBias().length != world.size())
+                throw new IllegalArgumentException("segment contextBias length must match the concept world");
+        this.segments = segs;
+        return this;
+    }
 
     public Brain(Scenario scenario, Map<String, Double> overrides, long seed) {
         this(scenario, overrides, seed, null, null);
@@ -127,8 +140,16 @@ public class Brain {
         // context pull habituates: a memory just recalled loses part of its pull and recovers over ~20 s
         double[] ctx = contextBias == null ? null : contextBias.clone();
 
+        int segIdx = -1;
         for (int s = 0; s < steps; s++) {
             double t = s * DT;
+            // day segments: retarget chemistry and swap the context pull at each boundary
+            while (segIdx + 1 < segments.size() && t >= segments.get(segIdx + 1).start()) {
+                Segment g = segments.get(++segIdx);
+                if (segIdx > 0) nm.retarget(g.setpoints(), g.gapHours());
+                contextBias = g.contextBias();
+                ctx = contextBias == null ? null : contextBias.clone();
+            }
             Environment.Snapshot snap = env.at(t, DT);
             Effects fx = nm.effects();
             Neuromodulators st = nm.state();

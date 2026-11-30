@@ -111,7 +111,7 @@ class PersonaTest {
         Persona broken = new Persona("x", "X", 30, null, null, null, null, null, null, null, null,
                 List.of(new Persona.Person("a", "A", "friend", 0.5, 0.5, null)), List.of(), List.of(),
                 List.of(new Persona.Memory("m1", "Something", 20, 0.2, 0.5, List.of("ghost"), "nowhere", "monsoon", null, null, null, null)),
-                null, null);
+                null, null, null);
         List<String> e = PersonaLibrary.validate(broken);
         assertTrue(e.stream().anyMatch(s -> s.contains("unknown person 'ghost'")));
         assertTrue(e.stream().anyMatch(s -> s.contains("unknown place 'nowhere'")));

@@ -31,6 +31,36 @@ public final class PersonaCompiler {
 
     public record Factor(String label, String detail, Map<String, Double> deltas) {}
 
+    /** Every concept a persona brings to mind, as [name, category, description used for embedding]. */
+    public static List<String[]> conceptTexts(Persona p) {
+        ConceptWorld w = compile(p, null, 60).world();
+        Map<String, String> memDesc = new HashMap<>();
+        Map<String, String> pn = new HashMap<>(), pl = new HashMap<>();
+        if (p.people() != null) p.people().forEach(x -> pn.put(x.id(), x.name()));
+        if (p.places() != null) p.places().forEach(x -> pl.put(x.id(), x.name()));
+        if (p.memories() != null) for (Persona.Memory m : p.memories()) {
+            List<String> parts = new ArrayList<>();
+            if (m.people() != null) m.people().forEach(id -> parts.add(pn.getOrDefault(id, id)));
+            if (m.place() != null) parts.add(pl.getOrDefault(m.place(), m.place()));
+            if (m.concepts() != null) parts.addAll(m.concepts());
+            if (m.cues() != null) parts.addAll(m.cues());
+            memDesc.put(m.title(), m.title() + ". " + String.join(", ", parts));
+        }
+        Map<String, String> people = new HashMap<>();
+        if (p.people() != null) p.people().forEach(x -> people.put(x.name(), x.name() + ", " + x.relation() + (x.note() == null ? "" : ". " + x.note())));
+        List<String[]> out = new ArrayList<>();
+        for (int k = 0; k < w.size(); k++) {
+            var c = w.get(k);
+            String desc = switch (c.category()) {
+                case "memory" -> memDesc.getOrDefault(c.name(), c.name());
+                case "person" -> people.getOrDefault(c.name(), c.name());
+                default -> c.name() + " (" + c.category() + ")";
+            };
+            out.add(new String[]{c.name(), c.category(), desc});
+        }
+        return out;
+    }
+
     public record Compiled(ConceptWorld world, double[] contextBias, Scenario scenario, Scene scene,
                            List<Factor> factors, Map<String, List<String>> memoryTriggers,
                            Map<String, Double> setpoints, double daylight, List<String> warnings) {}
@@ -54,7 +84,12 @@ public final class PersonaCompiler {
     }
 
     public static Compiled compile(Persona p, Scene raw, double durationSec) {
-        Scene s = raw == null ? new Scene(null, null, null, null, null, null, null, null, null, null, null, null, null).normalized()
+        return compile(p, raw, durationSec, List.of());
+    }
+
+    /** @param extraLinks learned associations [nameA, nameB, weight] (e.g. from {@link SemanticLinker}); kept only if both concepts exist. */
+    public static Compiled compile(Persona p, Scene raw, double durationSec, List<Object[]> extraLinks) {
+        Scene s = raw == null ? new Scene(null, null, null, null, null, null, null, null, null, null, null, null, null, null).normalized()
                 : raw.normalized();
         List<String> warnings = new ArrayList<>();
         Map<String, Object[]> nodes = new LinkedHashMap<>();
@@ -117,6 +152,8 @@ public final class PersonaCompiler {
             String a = resolve(String.valueOf(l.get(0)), personName, placeName), b = resolve(String.valueOf(l.get(1)), personName, placeName);
             link(linkW, a, b, l.size() > 2 ? ((Number) l.get(2)).doubleValue() : 0.5, nodes);
         }
+        if (extraLinks != null) for (Object[] l : extraLinks)
+            link(linkW, String.valueOf(l[0]), String.valueOf(l[1]), ((Number) l[2]).doubleValue(), nodes);
         Object[][] nodeArr = nodes.values().toArray(new Object[0][]);
         Object[][] linkArr = linkW.entrySet().stream().map(e -> {
             String[] ab = e.getKey().split("\u0000");
@@ -271,6 +308,10 @@ public final class PersonaCompiler {
             else if (nodes.containsKey(e.concept()) || personName.containsValue(e.concept())) events.add(Event.cue(t0, t0 + len, e.concept(), str));
             else warnings.add("event concept '" + e.concept() + "' is unknown; skipped");
         }
+
+        // after-effects carried in from earlier events of the day (exercise, meals, calls, news)
+        for (Scene.Adjustment a : s.adjustments())
+            if (a != null && a.deltas() != null) add(factors, sp, a.label(), a.detail() == null ? "" : a.detail(), a.deltas());
 
         for (Map.Entry<String, Double> e : sp.entrySet()) sp.put(e.getKey(), Math.max(0.05, Math.min(3, e.getValue())));
 

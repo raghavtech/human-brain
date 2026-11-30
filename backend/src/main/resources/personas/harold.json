@@ -978,5 +978,125 @@
         "caffeine": false
       }
     }
+  ],
+  "days": [
+    {
+      "name": "A winter Sunday",
+      "description": "Morning meditation in the frost, breakfast, the garden, the grandchildren's visit and a quiet evening alone.",
+      "segments": [
+        {
+          "label": "07:00 · Meditation in the frost",
+          "durationSec": 30,
+          "scene": {
+            "location": "garden",
+            "people": [],
+            "season": "winter",
+            "weather": "fog",
+            "temperatureC": 1,
+            "hour": 7,
+            "hoursSinceMeal": 11,
+            "food": null,
+            "noise": 0.05,
+            "activity": "meditate",
+            "sleepHours": 7,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "08:30 · Breakfast",
+          "durationSec": 30,
+          "scene": {
+            "location": "kitchen",
+            "people": [],
+            "season": "winter",
+            "weather": "fog",
+            "temperatureC": 18,
+            "hour": 8.5,
+            "hoursSinceMeal": 0.2,
+            "food": "toast and marmalade",
+            "noise": 0.05,
+            "activity": "rest",
+            "sleepHours": 7,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "11:00 · Pruning the plum tree",
+          "durationSec": 30,
+          "scene": {
+            "location": "garden",
+            "people": [],
+            "season": "winter",
+            "weather": "cloudy",
+            "temperatureC": 4,
+            "hour": 11,
+            "hoursSinceMeal": 2.5,
+            "food": null,
+            "noise": 0.1,
+            "activity": "work",
+            "sleepHours": 7,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "14:00 · The grandchildren visit",
+          "durationSec": 30,
+          "scene": {
+            "location": "kitchen",
+            "people": [
+              "lily",
+              "tom",
+              "david"
+            ],
+            "season": "winter",
+            "weather": "cloudy",
+            "temperatureC": 19,
+            "hour": 14,
+            "hoursSinceMeal": 1,
+            "food": null,
+            "noise": 0.5,
+            "activity": "social",
+            "sleepHours": 7,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "18:00 · They drive home",
+          "durationSec": 30,
+          "scene": {
+            "location": "kitchen",
+            "people": [],
+            "season": "winter",
+            "weather": "rain",
+            "temperatureC": 18,
+            "hour": 18,
+            "hoursSinceMeal": 4,
+            "food": null,
+            "noise": 0.05,
+            "activity": "rest",
+            "sleepHours": 7,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "20:30 · Evening alone with jazz",
+          "durationSec": 30,
+          "scene": {
+            "location": "kitchen",
+            "people": [],
+            "season": "winter",
+            "weather": "rain",
+            "temperatureC": 18,
+            "hour": 20.5,
+            "hoursSinceMeal": 2,
+            "food": "Margaret's apple crumble",
+            "noise": 0.1,
+            "activity": "rest",
+            "sleepHours": 7,
+            "caffeine": false
+          }
+        }
+      ]
+    }
   ]
 }

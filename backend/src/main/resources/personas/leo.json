@@ -966,5 +966,133 @@
         "caffeine": false
       }
     }
+  ],
+  "days": [
+    {
+      "name": "Exam day",
+      "description": "A short night, the exam, lunch with Dan, revision, football and a late night in the dorm.",
+      "segments": [
+        {
+          "label": "07:00 · Waking after a short night",
+          "durationSec": 30,
+          "scene": {
+            "location": "dorm",
+            "people": [],
+            "season": "spring",
+            "weather": "cloudy",
+            "temperatureC": 19,
+            "hour": 7,
+            "hoursSinceMeal": 10,
+            "food": null,
+            "noise": 0.2,
+            "activity": "rest",
+            "sleepHours": 5,
+            "caffeine": true
+          }
+        },
+        {
+          "label": "09:30 · The exam",
+          "durationSec": 30,
+          "scene": {
+            "location": "exam_hall",
+            "people": [],
+            "season": "spring",
+            "weather": "sunny",
+            "temperatureC": 24,
+            "hour": 9.5,
+            "hoursSinceMeal": 2,
+            "food": null,
+            "noise": 0.15,
+            "activity": "work",
+            "sleepHours": 5,
+            "caffeine": true,
+            "events": [
+              {
+                "type": "threat",
+                "t": 0,
+                "duration": 30,
+                "strength": 0.3
+              }
+            ]
+          }
+        },
+        {
+          "label": "13:00 · Pizza with Dan",
+          "durationSec": 30,
+          "scene": {
+            "location": "dorm",
+            "people": [
+              "dan"
+            ],
+            "season": "spring",
+            "weather": "sunny",
+            "temperatureC": 21,
+            "hour": 13,
+            "hoursSinceMeal": 0.3,
+            "food": "pizza",
+            "noise": 0.6,
+            "activity": "social",
+            "sleepHours": 5,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "16:00 · Library revision",
+          "durationSec": 30,
+          "scene": {
+            "location": "library",
+            "people": [],
+            "season": "spring",
+            "weather": "cloudy",
+            "temperatureC": 21,
+            "hour": 16,
+            "hoursSinceMeal": 3,
+            "food": null,
+            "noise": 0.15,
+            "activity": "work",
+            "sleepHours": 5,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "19:00 · Football with Dan",
+          "durationSec": 30,
+          "scene": {
+            "location": "pitch",
+            "people": [
+              "dan"
+            ],
+            "season": "spring",
+            "weather": "rain",
+            "temperatureC": 12,
+            "hour": 19,
+            "hoursSinceMeal": 6,
+            "food": null,
+            "noise": 0.5,
+            "activity": "exercise",
+            "sleepHours": 5,
+            "caffeine": false
+          }
+        },
+        {
+          "label": "23:30 · Late night in the dorm",
+          "durationSec": 30,
+          "scene": {
+            "location": "dorm",
+            "people": [],
+            "season": "spring",
+            "weather": "rain",
+            "temperatureC": 20,
+            "hour": 23.5,
+            "hoursSinceMeal": 4,
+            "food": "instant noodles",
+            "noise": 0.3,
+            "activity": "rest",
+            "sleepHours": 5,
+            "caffeine": false
+          }
+        }
+      ]
+    }
   ]
 }

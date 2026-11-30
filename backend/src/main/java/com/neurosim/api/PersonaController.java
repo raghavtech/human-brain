@@ -1,6 +1,14 @@
 package com.neurosim.api;
 
+import com.neurosim.persona.DayModifier;
+import com.neurosim.persona.EventParser;
+import com.neurosim.persona.LifeEvent;
+
+import com.neurosim.ai.Narrator;
+import com.neurosim.ai.NeuroAdvisor;
+import com.neurosim.persona.LearnedLinkService;
 import com.neurosim.persona.Persona;
+import com.neurosim.persona.SemanticLinker;
 import com.neurosim.persona.PersonaCompiler;
 import com.neurosim.persona.PersonaLibrary;
 import com.neurosim.persona.PersonaSimulator;
@@ -11,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,40 +34,309 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/personas")
 public class PersonaController {
+    private final NeuroAdvisor advisor;
+    private final LearnedLinkService learned;
+
+    private final com.neurosim.store.HistoryStore store;
+
+    public PersonaController(NeuroAdvisor advisor, LearnedLinkService learned, com.neurosim.store.HistoryStore store) {
+        this.store = store;
+        this.advisor = advisor;
+        this.learned = learned;
+    }
 
     /** Either {@code personaId} (a bundled sample) or an inline {@code persona} (custom JSON, never stored). */
     public record SimulateRequest(String personaId, Persona persona, Scene scene, Double durationSec, Long seed,
-                                  Map<String, Double> overrides) {}
+                                  Map<String, Double> overrides, Boolean learnedLinks) {}
     public record CompareRequest(String personaId, Persona persona, Scene sceneA, Scene sceneB, String labelA, String labelB,
-                                 Double durationSec, Long seed) {}
+                                 Double durationSec, Long seed, Boolean learnedLinks) {}
+    /** A day: either the name of one of the persona's day plans, or an inline plan. */
+    public record DayRequest(String personaId, Persona persona, String dayName, Persona.DayPlan day, Long seed, Boolean learnedLinks) {}
     public record ValidateRequest(Persona persona) {}
 
     @GetMapping
     public List<Map<String, Object>> list() {
-        return PersonaLibrary.list().stream().map(PersonaController::summary).toList();
+        List<Map<String, Object>> out = new ArrayList<>(PersonaLibrary.list().stream().map(PersonaController::summary).toList());
+        for (Map<String, Object> row : store.listPersonas()) {
+            if (!(row.get("persona") instanceof Persona sp)) continue;
+            Map<String, Object> m = summary(sp);
+            m.put("saved", true); m.put("baseId", row.get("baseId")); m.put("note", row.get("note")); m.put("createdAt", row.get("createdAt"));
+            out.add(m);
+        }
+        return out;
     }
 
     @GetMapping("/{id}")
     public Persona get(@PathVariable String id) {
-        Persona p = PersonaLibrary.get(id);
+        Persona p = id.startsWith("saved-") ? store.getPersona(id) : PersonaLibrary.get(id);
         if (p == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no persona '" + id + "'");
         return p;
     }
 
     @PostMapping("/simulate")
-    public Map<String, Object> simulate(@RequestBody SimulateRequest r) {
+    public Map<String, Object> simulate(@RequestBody SimulateRequest r, @RequestParam(defaultValue = "true") boolean record) {
         Persona p = resolve(r.personaId(), r.persona());
-        return PersonaSimulator.run(p, r.scene(), duration(r.durationSec()), r.seed() == null ? 7 : r.seed(), r.overrides());
+        Map<String, Object> out = PersonaSimulator.run(p, r.scene(), duration(r.durationSec()), r.seed() == null ? 7 : r.seed(),
+                r.overrides(), links(p, r.learnedLinks()));
+        out.put("learnedLinksStatus", status(p, r.learnedLinks()));
+        Map<String, Object> req = request(r.personaId(), r.persona(), "scene", r.scene(), "durationSec", duration(r.durationSec()),
+                "seed", r.seed() == null ? 7 : r.seed(), "learnedLinks", r.learnedLinks(), "overrides", r.overrides());
+        if (record) out.put("runId", store.recordRun("scene", p, String.valueOf(out.get("sceneDescription")), req, Summaries.scene(out)));
+        return out;
+    }
+
+    @PostMapping("/day")
+    public Map<String, Object> day(@RequestBody DayRequest r, @RequestParam(defaultValue = "true") boolean record) {
+        Persona p = resolve(r.personaId(), r.persona());
+        Persona.DayPlan plan = r.day();
+        if (plan == null && r.dayName() != null && p.days() != null)
+            plan = p.days().stream().filter(d -> r.dayName().equals(d.name())).findFirst().orElse(null);
+        if (plan == null && r.dayName() == null && p.days() != null && !p.days().isEmpty()) plan = p.days().get(0);
+        if (plan == null || plan.segments() == null || plan.segments().isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "provide a day plan with at least one segment");
+        if (plan.segments().size() > 10) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "at most 10 segments in a day");
+        double total = 0;
+        for (Persona.DaySegment sg : plan.segments()) {
+            double d = sg.durationSec() == null ? 30 : sg.durationSec();
+            if (d < 10 || d > 90) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "each segment needs 10–90 s");
+            total += d;
+        }
+        if (total > 300) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "a day can sample at most 300 s of thought");
+        Map<String, Object> out = PersonaSimulator.runDay(p, plan, r.seed() == null ? 7 : r.seed(), links(p, r.learnedLinks()));
+        out.put("learnedLinksStatus", status(p, r.learnedLinks()));
+        if (record) out.put("runId", store.recordRun("day", p, plan.name(), request(r.personaId(), r.persona(), "day", plan,
+                "seed", r.seed() == null ? 7 : r.seed(), "learnedLinks", r.learnedLinks()), Summaries.day(out)));
+        return out;
+    }
+
+    public record WhatIfRequest(String personaId, Persona persona, String dayName, Persona.DayPlan day, String text,
+                                List<LifeEvent> events, Double hour, String after, Long seed, Boolean learnedLinks, Boolean useModel) {}
+
+    /** Turn typed text into events (rules first, the language model for anything the rules can't place). */
+    @PostMapping("/parse-events")
+    public Map<String, Object> parseEvents(@RequestBody WhatIfRequest r) {
+        Persona p = resolve(r.personaId(), r.persona());
+        Persona.DayPlan plan = plan(p, r.dayName(), r.day());
+        Map<String, Object> out = new LinkedHashMap<>();
+        List<String> notes = new ArrayList<>();
+        out.put("events", interpret(r, p, plan, notes));
+        out.put("notes", notes);
+        return out;
+    }
+
+    /** Run the day as planned and again with the events added (same seed), and report what changed. */
+    @PostMapping("/what-if")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> whatIf(@RequestBody WhatIfRequest r, @RequestParam(defaultValue = "true") boolean record) {
+        Persona p = resolve(r.personaId(), r.persona());
+        Persona.DayPlan plan = plan(p, r.dayName(), r.day());
+        List<String> notes = new ArrayList<>();
+        List<LifeEvent> events = r.events() != null && !r.events().isEmpty() ? r.events() : interpret(r, p, plan, notes);
+        if (events.size() > 6) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "add at most 6 things at once");
+        DayModifier.Modified m = DayModifier.apply(p, plan, events);
+        notes.addAll(m.notes());
+        long seed = r.seed() == null ? 7 : r.seed();
+        List<Object[]> extra = links(p, r.learnedLinks());
+        // the first part the events touch; everything before it is the same moment of the same day
+        int firstChange = 0;
+        while (firstChange < plan.segments().size() && firstChange < m.day().segments().size()
+                && same(plan.segments().get(firstChange), m.day().segments().get(firstChange))) firstChange++;
+        // average a few runs per side so the difference reflects the change, not one run's chance
+        int runs = 3;
+        List<Map<String, Object>> bases = new ArrayList<>(), mods = new ArrayList<>();
+        for (int k = 0; k < runs; k++) {
+            bases.add(PersonaSimulator.runDay(p, plan, seed + k, extra));
+            mods.add(PersonaSimulator.runDay(m.persona(), m.day(), seed + k, extra));
+        }
+        Map<String, Object> base = bases.get(0), mod = mods.get(0);
+        List<PersonaSimulator.SegmentSummary> bs = (List<PersonaSimulator.SegmentSummary>) base.get("segments");
+        List<PersonaSimulator.SegmentSummary> ms = new ArrayList<>((List<PersonaSimulator.SegmentSummary>) mod.get("segments"));
+        for (int i = 0; i < firstChange; i++) ms.set(i, bs.get(i));
+        mod.put("segments", ms);
+        List<Map<String, Object>> diffs = new ArrayList<>();
+        for (int i = 0; i < ms.size(); i++) {
+            PersonaSimulator.SegmentSummary s = ms.get(i);
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("label", s.label());
+            PersonaSimulator.SegmentSummary b = bs.stream().filter(x -> x.label().equals(s.label())).findFirst().orElse(null);
+            d.put("added", b == null);
+            d.put("beforeChange", i < firstChange);
+            if (b != null) {
+                final int idx = i;
+                d.put("positiveShare", i < firstChange ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::positiveShare) - avg(bases, s.label(), PersonaSimulator.SegmentSummary::positiveShare));
+                d.put("negativeShare", i < firstChange ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::negativeShare) - avg(bases, s.label(), PersonaSimulator.SegmentSummary::negativeShare));
+                d.put("memoryShare", i < firstChange ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::memoryShare) - avg(bases, s.label(), PersonaSimulator.SegmentSummary::memoryShare));
+                // standard error of the difference in mood shares: changes smaller than ~2× this are within run-to-run chance
+                d.put("noise", i < firstChange ? 0.0 : Math.sqrt((sq(bases, s.label()) + sq(mods, s.label())) / runs));
+                Map<String, Double> chem = new LinkedHashMap<>();
+                for (String k : s.chemistry().keySet())
+                    chem.put(k, idx < firstChange ? 0.0 : avg(mods, s.label(), x -> x.chemistry().getOrDefault(k, 0.0)) - avg(bases, s.label(), x -> x.chemistry().getOrDefault(k, 0.0)));
+                d.put("chemistry", chem);
+                List<String> st = s.themes().stream().map(t -> t.name()).toList(), bt = b.themes().stream().map(t -> t.name()).toList();
+                d.put("newThemes", st.stream().filter(t -> !bt.contains(t)).toList());
+                d.put("goneThemes", bt.stream().filter(t -> !st.contains(t)).toList());
+            }
+            diffs.add(d);
+        }
+        if (firstChange > 0) notes.add("Parts before " + DayModifier.clockOf(m.day().segments().get(Math.min(firstChange, m.day().segments().size() - 1)).scene())
+                + " happen before anything changes, so they are shown exactly as in the original day.");
+        notes.add("Differences are averaged over " + runs + " runs of each day (seeds " + seed + "–" + (seed + runs - 1) + ").");
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("events", m.applied());
+        out.put("notes", notes);
+        out.put("addedParts", m.addedParts());
+        out.put("baseline", base);
+        out.put("modified", mod);
+        out.put("modifiedDay", m.day());
+        out.put("modifiedPersona", m.persona());
+        out.put("diffs", diffs);
+        if (record) out.put("runId", store.recordRun("what-if", p, plan.name() + " + " + String.join(" + ", m.applied().stream().map(LifeEvent::label).toList()),
+                request(r.personaId(), r.persona(), "day", plan, "events", m.applied(), "seed", seed, "learnedLinks", r.learnedLinks()),
+                Summaries.whatIf(out)));
+        return out;
+    }
+
+    /** Sample variance (across runs) of a part's positive-minus-negative share. */
+    @SuppressWarnings("unchecked")
+    private static double sq(List<Map<String, Object>> runs, String label) {
+        List<Double> xs = new ArrayList<>();
+        for (Map<String, Object> run : runs)
+            for (PersonaSimulator.SegmentSummary s : (List<PersonaSimulator.SegmentSummary>) run.get("segments"))
+                if (s.label().equals(label)) xs.add(s.positiveShare() - s.negativeShare());
+        if (xs.size() < 2) return 0;
+        double m = xs.stream().mapToDouble(x -> x).average().orElse(0);
+        return xs.stream().mapToDouble(x -> (x - m) * (x - m)).sum() / (xs.size() - 1);
+    }
+
+    private static boolean same(Persona.DaySegment a, Persona.DaySegment b) {
+        Scene sa = a.scene() == null ? null : a.scene().normalized(), sb = b.scene() == null ? null : b.scene().normalized();
+        return a.label().equals(b.label()) && java.util.Objects.equals(sa, sb);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static double avg(List<Map<String, Object>> runs, String label, java.util.function.ToDoubleFunction<PersonaSimulator.SegmentSummary> f) {
+        double sum = 0; int n = 0;
+        for (Map<String, Object> run : runs)
+            for (PersonaSimulator.SegmentSummary s : (List<PersonaSimulator.SegmentSummary>) run.get("segments"))
+                if (s.label().equals(label)) { sum += f.applyAsDouble(s); n++; }
+        return n == 0 ? 0 : sum / n;
+    }
+
+    private List<LifeEvent> interpret(WhatIfRequest r, Persona p, Persona.DayPlan plan, List<String> notes) {
+        if (r.text() == null || r.text().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type what to add to their day");
+        if (r.text().length() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "keep it under 500 characters");
+        List<LifeEvent> parsed = new ArrayList<>(EventParser.parseAll(r.text(), p, plan));
+        boolean useModel = r.useModel() == null || r.useModel();
+        for (int i = 0; i < parsed.size(); i++) {
+            LifeEvent e = parsed.get(i);
+            if (!"custom".equals(e.kind()) || !useModel) continue;
+            List<LifeEvent> llm = advisor.interpretEvents(e.text(), eventContext(p, plan));
+            LifeEvent fixed = llm == null ? null : llm.stream().map(x -> clean(x, e, p, plan)).filter(x -> x != null).findFirst().orElse(null);
+            if (fixed != null) { parsed.set(i, fixed); notes.add("The local model read “" + e.text() + "” as: " + fixed.label() + " (" + fixed.kind() + ")."); }
+        }
+        // the placement selector overrides whatever the text said
+        if (r.hour() != null || r.after() != null)
+            parsed.replaceAll(e -> "life".equals(e.kind()) ? e : e.withPlacement(r.hour(), r.after()));
+        return parsed;
+    }
+
+    /** Never trust model output blindly: keep only kinds, people, parts and ranges the simulator understands. */
+    private static LifeEvent clean(LifeEvent x, LifeEvent orig, Persona p, Persona.DayPlan plan) {
+        if (x == null || x.kind() == null || !LifeEvent.KINDS.contains(x.kind()) || "custom".equals(x.kind())) return null;
+        Double hour = x.hour() == null ? orig.hour() : Math.max(0, Math.min(23.99, x.hour()));
+        String after = x.after() != null && plan.segments().stream().anyMatch(s -> s.label().equals(x.after())) ? x.after() : orig.after();
+        String person = x.person();
+        if (person != null && person.length() > 40) person = null;
+        Double intensity = x.intensity() == null ? null : Math.max(0, Math.min(1, x.intensity()));
+        Double valence = x.valence() == null ? null : Math.max(-1, Math.min(1, x.valence()));
+        Double mins = x.durationMin() == null ? null : Math.max(5, Math.min(240, x.durationMin()));
+        String label = x.label() == null || x.label().isBlank() ? orig.label() : x.label().substring(0, Math.min(40, x.label().length()));
+        String food = x.food() != null && x.food().length() > 40 ? null : x.food();
+        return new LifeEvent(orig.text(), x.kind(), hour, after, mins, intensity, valence, person, food,
+                "life".equals(x.kind()) ? "life" : "day", label);
+    }
+
+    private static String eventContext(Persona p, Persona.DayPlan plan) {
+        StringBuilder sb = new StringBuilder("<person>").append(p.name()).append(", ").append(p.age()).append(", ").append(p.occupation()).append("</person>\n<people>");
+        if (p.people() != null) p.people().forEach(x -> sb.append(x.id()).append(" = ").append(x.name()).append(" (").append(x.relation()).append("); "));
+        sb.append("</people>\n<day_parts>");
+        plan.segments().forEach(s -> sb.append(s.label()).append(" @ ").append(s.scene() == null ? "?" : s.scene().hour()).append("h; "));
+        return sb.append("</day_parts>").toString();
+    }
+
+    private static Persona.DayPlan plan(Persona p, String dayName, Persona.DayPlan given) {
+        Persona.DayPlan plan = given;
+        if (plan == null && p.days() != null)
+            plan = p.days().stream().filter(d -> dayName == null || dayName.equals(d.name())).findFirst().orElse(null);
+        if (plan == null || plan.segments() == null || plan.segments().isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "this persona has no day to change");
+        return plan;
+    }
+
+    public record SaveRequest(Persona persona, String baseId, String note) {}
+
+    /** Keep a persona version (e.g. with a what-if made part of their life) in the local database. */
+    @PostMapping("/saved")
+    public Map<String, Object> save(@RequestBody SaveRequest r) {
+        if (r == null || r.persona() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "provide the persona to save");
+        List<String> errors = PersonaLibrary.validate(r.persona());
+        if (!errors.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid persona: " + String.join("; ", errors));
+        String note = r.note() == null ? null : r.note().substring(0, Math.min(300, r.note().length()));
+        Persona saved = store.savePersona(r.persona(), r.baseId(), note);
+        Map<String, Object> m = summary(saved);
+        m.put("saved", true); m.put("baseId", r.baseId()); m.put("note", note);
+        return m;
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/saved/{id}")
+    public Map<String, Object> deleteSaved(@PathVariable String id) {
+        if (!store.deletePersona(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no saved persona '" + id + "'");
+        return Map.of("deleted", id);
+    }
+
+    private static Map<String, Object> request(String personaId, Persona inline, Object... kv) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        if (personaId != null) m.put("personaId", personaId);
+        if (inline != null) m.put("persona", inline);
+        for (int i = 0; i + 1 < kv.length; i += 2) if (kv[i + 1] != null) m.put((String) kv[i], kv[i + 1]);
+        return m;
+    }
+
+    @PostMapping("/narrate")
+    public NeuroAdvisor.Answer narrate(@RequestBody Narrator.Request r, @RequestParam(required = false) Long runId,
+                                       @RequestParam(required = false) String part) {
+        if (r == null || r.thoughts() == null || r.thoughts().isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "provide the thought sequence to narrate");
+        if (r.thoughts().size() > 400) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "too many thoughts");
+        NeuroAdvisor.Answer a = advisor.narrate(r);
+        if (runId != null && a.answer() != null) store.recordNarration(runId, part, a.answer(), a.model() == null ? a.mode() : a.model());
+        return a;
+    }
+
+    @GetMapping("/{id}/learned-links")
+    public Map<String, Object> learnedLinks(@PathVariable String id) {
+        Persona p = get(id);
+        LearnedLinkService.Result res = learned.linksFor(p);
+        return Map.of("status", res.status(), "links", res.links());
+    }
+
+    private List<Object[]> links(Persona p, Boolean use) {
+        return use != null && use ? SemanticLinker.asLinks(learned.linksFor(p).links()) : List.of();
+    }
+
+    private String status(Persona p, Boolean use) {
+        return use != null && use ? learned.linksFor(p).status() : "off";
     }
 
     @PostMapping("/compare")
     @SuppressWarnings("unchecked")
-    public Map<String, Object> compare(@RequestBody CompareRequest r) {
+    public Map<String, Object> compare(@RequestBody CompareRequest r, @RequestParam(defaultValue = "true") boolean record) {
         Persona p = resolve(r.personaId(), r.persona());
         double d = duration(r.durationSec());
         long seed = r.seed() == null ? 7 : r.seed();
-        Map<String, Object> a = PersonaSimulator.run(p, r.sceneA(), d, seed, null);
-        Map<String, Object> b = PersonaSimulator.run(p, r.sceneB(), d, seed, null);
+        List<Object[]> extra = links(p, r.learnedLinks());
+        Map<String, Object> a = PersonaSimulator.run(p, r.sceneA(), d, seed, null, extra);
+        Map<String, Object> b = PersonaSimulator.run(p, r.sceneB(), d, seed, null, extra);
         Map<String, Object> ma = (Map<String, Object>) a.get("metrics"), mb = (Map<String, Object>) b.get("metrics");
         Map<String, Double> delta = new LinkedHashMap<>();
         for (String k : ma.keySet())
@@ -73,6 +351,9 @@ public class PersonaController {
         out.put("memoriesOnlyInA", memA.stream().filter(t -> !memB.contains(t)).toList());
         out.put("memoriesOnlyInB", memB.stream().filter(t -> !memA.contains(t)).toList());
         out.put("memoriesInBoth", memA.stream().filter(memB::contains).toList());
+        if (record) out.put("runId", store.recordRun("compare", p, out.get("labelA") + " vs " + out.get("labelB"),
+                request(r.personaId(), r.persona(), "sceneA", r.sceneA(), "sceneB", r.sceneB(), "labelA", out.get("labelA"), "labelB", out.get("labelB"),
+                        "durationSec", d, "seed", seed, "learnedLinks", r.learnedLinks()), Summaries.compare(out)));
         return out;
     }
 
@@ -89,13 +370,13 @@ public class PersonaController {
         return out;
     }
 
-    private static Persona resolve(String id, Persona inline) {
+    private Persona resolve(String id, Persona inline) {
         if (inline != null) {
             List<String> errors = PersonaLibrary.validate(inline);
             if (!errors.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid persona: " + String.join("; ", errors));
             return inline;
         }
-        Persona p = id == null ? null : PersonaLibrary.get(id);
+        Persona p = id == null ? null : id.startsWith("saved-") ? store.getPersona(id) : PersonaLibrary.get(id);
         if (p == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "provide a known personaId or an inline persona");
         return p;
     }
@@ -123,6 +404,7 @@ public class PersonaController {
         m.put("places", p.places() == null ? 0 : p.places().size());
         m.put("memories", p.memories() == null ? 0 : p.memories().size());
         m.put("scenes", p.scenes() == null ? List.of() : p.scenes().stream().map(Persona.ScenePreset::name).toList());
+        m.put("days", p.days() == null ? List.of() : p.days().stream().map(Persona.DayPlan::name).toList());
         return m;
     }
 }

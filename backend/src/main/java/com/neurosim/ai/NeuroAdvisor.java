@@ -190,6 +190,55 @@ public class NeuroAdvisor {
         return new Answer(sb.toString().trim(), passages, "offline", null, note);
     }
 
+    /** First-person narration of a run's thought sequence (model when available, template otherwise). */
+    public Answer narrate(Narrator.Request r) {
+        String reason = reason();
+        if (reason == null) {
+            try {
+                String text = provider.chat(Narrator.SYSTEM, Narrator.userPrompt(r));
+                return new Answer(text, List.of(), provider.id(), provider.model(), null);
+            } catch (LlmProvider.Unavailable e) {
+                log.warn("{} narration failed: {}", provider.id(), e.getMessage());
+                return new Answer(Narrator.template(r), List.of(), "template", null, e.getMessage() + "; used the template narrator.");
+            }
+        }
+        return new Answer(Narrator.template(r), List.of(), "template", null, "No language model available (" + reason + "); used the template narrator.");
+    }
+
+    public record InterpretedEvents(List<com.neurosim.persona.LifeEvent> events) {}
+
+    private static final String EVENT_SYSTEM = """
+            You classify short descriptions of something added to a fictional person's day or life into structured events
+            for a brain simulator. Use only these kinds: exercise, walk, meal, skip_meal, caffeine, skip_caffeine, call, visit,
+            news, nap, life. Use "news" for any emotionally charged moment (an argument, praise, a scare, a surprise) with
+            valence -1..1 and intensity 0..1. Use "life" only for lasting life changes with no time of day (a new job, a breakup).
+            hour is 0-24 (decimal) or null when no time is given; after is null unless the text names a part of the day, and then
+            it must be copied exactly from the listed day parts. person must be a listed person id, or a short new name such as
+            "an old friend", or null. Keep label under 40 characters. Never invent details that are not in the text.""";
+
+    private static final String EVENT_SCHEMA = """
+            {"type":"object","additionalProperties":false,"required":["events"],
+             "properties":{"events":{"type":"array","items":{"type":"object","additionalProperties":false,
+               "required":["text","kind","hour","after","durationMin","intensity","valence","person","food","scope","label"],
+               "properties":{
+                 "text":{"type":"string"},"kind":{"type":"string"},
+                 "hour":{"type":["number","null"]},"after":{"type":["string","null"]},
+                 "durationMin":{"type":["number","null"]},"intensity":{"type":["number","null"]},
+                 "valence":{"type":["number","null"]},"person":{"type":["string","null"]},
+                 "food":{"type":["string","null"]},"scope":{"type":"string"},"label":{"type":"string"}}}}}}""";
+
+    /** Ask the model to classify event text the rule-based parser could not. Returns null when no model is available. */
+    public List<com.neurosim.persona.LifeEvent> interpretEvents(String text, String context) {
+        if (reason() != null) return null;
+        try {
+            InterpretedEvents r = provider.structured(EVENT_SYSTEM, context + "\n<text>" + text + "</text>", InterpretedEvents.class, EVENT_SCHEMA);
+            return r == null || r.events() == null ? null : r.events();
+        } catch (LlmProvider.Unavailable e) {
+            log.warn("{} event interpretation failed: {}", provider.id(), e.getMessage());
+            return null;
+        }
+    }
+
     /** Turn a free-text research question into a runnable, validated experiment. */
     public Map<String, Object> design(String question) {
         List<HybridRetriever.Passage> passages = retriever.retrieve(question, 5);

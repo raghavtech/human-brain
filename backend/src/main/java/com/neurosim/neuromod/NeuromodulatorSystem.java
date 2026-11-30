@@ -47,6 +47,35 @@ public class NeuromodulatorSystem {
         return Effects.of(state);
     }
 
+    /**
+     * Move the set-points mid-run (a new part of the day). Levels then drift toward them with their own time
+     * constants, so slow chemicals carry over: cortisol from a stressful shift lingers into the evening.
+     * Adenosine (sleep pressure) is set directly, since a day segment stands for hours of elapsed time.
+     */
+    public void retarget(Map<String, Double> newSetpoints) { retarget(newSetpoints, 0); }
+
+    /** Real-world clearance time constants (hours) used to bridge the gap between day segments. */
+    private static final Map<String, Double> REAL_TAU_H = Map.of(
+            "norepinephrine", 0.25, "acetylcholine", 0.25, "dopamine", 0.5, "cortisol", 1.2,
+            "serotonin", 3.0, "gabaTone", 2.0, "glutamateTone", 2.0, "ht2aAgonism", 4.0);
+
+    /**
+     * As {@link #retarget(Map)}, but first lets {@code elapsedHours} of real time pass: each level relaxes toward
+     * its new set-point as x ← x* + (x − x*)·e^(−h/τ), so a stressful morning has mostly cleared by the evening
+     * while an event an hour ago still shows.
+     */
+    public void retarget(Map<String, Double> newSetpoints, double elapsedHours) {
+        Neuromodulators fresh = new Neuromodulators();
+        fresh.set(newSetpoints);
+        for (String n : Neuromodulators.NAMES) setpoints.set(n, fresh.get(n));
+        if (elapsedHours > 0)
+            for (var e : REAL_TAU_H.entrySet()) {
+                double target = setpoints.get(e.getKey()), x = state.get(e.getKey());
+                state.set(e.getKey(), target + (x - target) * Math.exp(-elapsedHours / e.getValue()));
+            }
+        if (newSetpoints.containsKey("adenosine")) state.adenosine = newSetpoints.get("adenosine");
+    }
+
     public Neuromodulators state() { return state; }
     public Effects effects() { return Effects.of(state); }
 }

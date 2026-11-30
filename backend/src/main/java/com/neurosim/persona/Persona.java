@@ -29,7 +29,8 @@ public record Persona(
         List<Food> foods,
         List<Memory> memories,
         List<List<Object>> links,            // extra associations: [nameA, nameB, weight]
-        List<ScenePreset> scenes) {
+        List<ScenePreset> scenes,
+        List<DayPlan> days) {                // "a day in the life": scenes run back to back as one continuous mind
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Personality(Double openness, Double conscientiousness, Double extraversion,
@@ -63,6 +64,13 @@ public record Persona(
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ScenePreset(String name, String description, Scene scene) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record DayPlan(String name, String description, List<DaySegment> segments) {}
+
+    /** One part of a day; {@code durationSec} is the slice of thought sampled from that part (not its real length). */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record DaySegment(String label, Double durationSec, Scene scene) {}
 
     public double sensitivity(String key) {
         return sensitivities == null ? 0.5 : sensitivities.getOrDefault(key, 0.5);

@@ -22,7 +22,19 @@ public record Scene(
         String activity,          // rest | work | social | exercise | commute | meditate
         Double sleepHours,        // last night
         Boolean caffeine,
-        List<SceneEvent> events) {  // optional extra moments, e.g. a phone call at 20 s
+        List<SceneEvent> events,    // optional extra moments, e.g. a phone call at 20 s
+        List<Adjustment> adjustments) { // chemistry after-effects of earlier events (e.g. evening cardio → calmer later)
+
+    /** Keeps older callers (13 fields) working. */
+    public Scene(String location, List<String> people, String season, String weather, Double temperatureC, Double hour,
+                 Double hoursSinceMeal, String food, Double noise, String activity, Double sleepHours, Boolean caffeine,
+                 List<SceneEvent> events) {
+        this(location, people, season, weather, temperatureC, hour, hoursSinceMeal, food, noise, activity, sleepHours, caffeine, events, null);
+    }
+
+    /** A labelled, explainable shift of neuromodulator set-points (added to the scene's factors). */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Adjustment(String label, String detail, java.util.Map<String, Double> deltas) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record SceneEvent(Double t, Double duration, String type, String concept, Double strength) {}
@@ -45,7 +57,8 @@ public record Scene(
                 activity != null && ACTIVITIES.contains(activity) ? activity : "rest",
                 sleepHours == null ? 8.0 : Math.max(0, Math.min(14, sleepHours)),
                 caffeine != null && caffeine,
-                events == null ? List.of() : events);
+                events == null ? List.of() : events,
+                adjustments == null ? List.of() : adjustments);
     }
 
     /** morning 5–11, afternoon 12–16, evening 17–21, night 22–4 */
