@@ -152,13 +152,24 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
             </div>
             <div class="parts">
               @for (s of day()?.segments ?? []; track $index; let i = $index) {
-                <button class="part" [class.on]="target() === i" (click)="target.set(i)">
-                  <b>{{ s.label }}</b><small>{{ placeName(s.scene.location) }} · {{ s.scene.activity }} · {{ s.scene.weather }}</small>
-                </button>
+                <div class="part-wrap">
+                  <button class="part" [class.on]="target() === i" [class.edited]="editedParts().includes(s.label)" (click)="target.set(i)">
+                    <b>{{ s.label }}@if (editedParts().includes(s.label)) { <span class="edit-dot" title="Edited by hand">●</span> }</b>
+                    <small>{{ placeName(s.scene.location) }} · {{ s.scene.activity }} · {{ s.scene.weather }}</small>
+                  </button>
+                  <button class="part-x" (click)="cancelPart(s.label)" [disabled]="whatIfLoading()" title="Remove this part of the day and compare">×</button>
+                </div>
               }
             </div>
+            @if (editedParts().length) {
+              <div class="edited-bar">
+                <span>You've edited {{ editedParts().length }} part{{ editedParts().length > 1 ? 's' : '' }} of this day by hand.</span>
+                <button class="primary" (click)="compareEdits()" [disabled]="whatIfLoading()">{{ whatIfLoading() ? 'Running both days…' : 'Compare with the original day' }}</button>
+                <button class="link" (click)="resetDay()">Reset to the original</button>
+              </div>
+            }
             <div class="addbox">
-              <div class="add-title">＋ Add something to {{ firstName() }}'s day or life</div>
+              <div class="add-title">＋ Add, remove or change something in {{ firstName() }}'s day or life</div>
               <input class="add-input" [value]="addText()" (input)="addText.set($any($event.target).value)" (keydown.enter)="addToDay()"
                      placeholder="Type what happens, e.g. “a 1 hr cardio at 6pm; a call from an old friend after dinner; missed breakfast”" />
               <div class="chips add-examples">
@@ -180,7 +191,9 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
                 }
                 <button class="primary" (click)="addToDay()" [disabled]="whatIfLoading() || !addText().trim()">{{ whatIfLoading() ? 'Running both days…' : '＋ Add and compare' }}</button>
               </div>
-              <div class="muted small">Exercise, walks, meals, missed meals, coffee (or none), calls, visits, naps, good or bad news, and life events (“lost his job”). Wording the rules don't recognise goes to the local model. Separate several with “;”.</div>
+              <div class="muted small"><b>Add:</b> exercise, walks, meals, missed meals, coffee (or none), calls, visits, naps, good or bad news, life events (“lost his job”).
+                <b>Remove:</b> “football is cancelled”, or × on a part. <b>Change:</b> who's there (“Sam can't make dinner”, “dinner alone”, “Priya joins”), time (“move dinner to 21:00”), weather, place, food, or how it goes (“the exam goes badly”).
+                “When” applies to additions only. Wording the rules don't recognise goes to the local model. Separate several with “;”.</div>
             </div>
           } @else {
             <div class="presets">
@@ -363,6 +376,9 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
             </div>
           </div>
           <div class="ev-chips">
+            @if (w.handEdited.length) {
+              <span class="ev-chip"><span class="ev-ico">✋</span><span><b>Your edits</b><small>{{ w.handEdited.length }} part{{ w.handEdited.length > 1 ? 's' : '' }} changed by hand</small></span></span>
+            }
             @for (e of w.events; track $index; let i = $index) {
               <span class="ev-chip"><span class="ev-ico">{{ icon(e.kind) }}</span><span><b>{{ e.label }}</b><small>{{ evWhen(e) }}{{ e.person ? ' · ' + personName(e.person) : '' }}{{ e.durationMin ? ' · ' + e.durationMin + ' min' : '' }}</small></span>
                 <button class="x" (click)="removeEvent(i)" [disabled]="whatIfLoading()" title="Remove this and re-run">×</button></span>
@@ -374,16 +390,16 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
             @for (s of w.modified.segments; track s.label; let i = $index) {
               <div class="arc-col" [style.flex]="1" [class.faded]="w.diffs[i].beforeChange">
                 <div class="mood">
-                  @if (baseSeg(w, s.label); as b) { <div class="pos ghost" [style.height.%]="b.positiveShare * 100" title="before"></div> } @else { <div class="gap"></div> }
-                  <div class="pos" [style.height.%]="s.positiveShare * 100" title="after"></div>
-                  @if (baseSeg(w, s.label); as b) { <div class="neg ghost" [style.height.%]="b.negativeShare * 100" title="before"></div> } @else { <div class="gap"></div> }
-                  <div class="neg" [style.height.%]="s.negativeShare * 100" title="after"></div>
+                  @if (w.diffs[i].beforePositive != null) { <div class="pos ghost" [style.height.%]="w.diffs[i].beforePositive! * 100" [title]="'before: ' + (w.diffs[i].beforePositive! * 100 | number: '1.0-0') + '% positive'"></div> } @else { <div class="gap"></div> }
+                  <div class="pos" [style.height.%]="(w.diffs[i].afterPositive ?? s.positiveShare) * 100" [title]="'after: ' + ((w.diffs[i].afterPositive ?? s.positiveShare) * 100 | number: '1.0-0') + '% positive'"></div>
+                  @if (w.diffs[i].beforeNegative != null) { <div class="neg ghost" [style.height.%]="w.diffs[i].beforeNegative! * 100" [title]="'before: ' + (w.diffs[i].beforeNegative! * 100 | number: '1.0-0') + '% negative'"></div> } @else { <div class="gap"></div> }
+                  <div class="neg" [style.height.%]="(w.diffs[i].afterNegative ?? s.negativeShare) * 100" [title]="'after: ' + ((w.diffs[i].afterNegative ?? s.negativeShare) * 100 | number: '1.0-0') + '% negative'"></div>
                 </div>
-                <div class="arc-label" [class.added]="w.diffs[i].added">{{ s.label }}</div>
+                <div class="arc-label" [class.added]="w.diffs[i].added" [class.cancelled]="w.diffs[i].cancelled" [class.changed]="w.diffs[i].changed">{{ s.label }}</div>
               </div>
             }
           </div>
-          <div class="legend"><span><i style="background:#2a9d8f;opacity:.35"></i><i style="background:#2a9d8f"></i>positive: before, after</span>
+          <div class="legend"><span>Averaged over 3 runs.</span><span><i style="background:#2a9d8f;opacity:.35"></i><i style="background:#2a9d8f"></i>positive: before, after</span>
             <span><i style="background:#d1495b;opacity:.35"></i><i style="background:#d1495b"></i>negative: before, after</span></div>
           <table class="dtable">
             <thead><tr><th>Part of the day</th><th>Positive</th><th>Negative</th><th>Cortisol</th><th>Serotonin</th><th>Newly on their mind</th></tr></thead>
@@ -396,8 +412,8 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
                     <td>{{ w.modified.segments[i].chemistry['cortisol'] | number: '1.2-2' }}</td><td>{{ w.modified.segments[i].chemistry['serotonin'] | number: '1.2-2' }}</td>
                     <td class="themes-cell">{{ themeNames(w.modified.segments[i]) }}</td></tr>
                 } @else {
-                  <tr [class.noisy]="isNoise(d)" [title]="isNoise(d) ? 'Within run-to-run variation (±' + ((d.noise ?? 0) * 200 | number: '1.0-0') + ' points)' : ''">
-                    <td>{{ d.label }}@if (isNoise(d)) { <span class="muted small"> ≈ no clear change</span> }</td>
+                  <tr [class.noisy]="isNoise(d)" [class.cancelled-row]="d.cancelled" [class.changed-row]="d.changed" [title]="isNoise(d) ? 'Within run-to-run variation (±' + ((d.noise ?? 0) * 200 | number: '1.0-0') + ' points)' : ''">
+                    <td>{{ d.label }}@if (d.was && d.changed && !d.cancelled) { <span class="muted small was"> was {{ d.was }}</span> }@if (isNoise(d)) { <span class="muted small"> ≈ no clear change</span> }</td>
                     <td [class.good]="(d.positiveShare ?? 0) > 0.03" [class.bad]="(d.positiveShare ?? 0) < -0.03">{{ pts(d.positiveShare) }}</td>
                     <td [class.good]="(d.negativeShare ?? 0) < -0.03" [class.bad]="(d.negativeShare ?? 0) > 0.03">{{ pts(d.negativeShare) }}</td>
                     <td [class.good]="(d.chemistry?.['cortisol'] ?? 0) < -0.02" [class.bad]="(d.chemistry?.['cortisol'] ?? 0) > 0.02">{{ sgn(d.chemistry?.['cortisol']) }}</td>
@@ -572,6 +588,13 @@ const blankScene = (): Scene => ({ location: null, people: [], season: 'spring',
     .add-examples { align-items: center; } .add-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .time-in { font: inherit; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
     .whatif { border-left: 4px solid var(--accent); }
+    .part-wrap { position: relative; display: flex; } .part-wrap .part { flex: 1; padding-right: 22px; }
+    .part-x { position: absolute; top: 2px; right: 2px; border: none; background: none; color: var(--muted); font-size: 14px; padding: 0 5px; line-height: 1.4; }
+    .part-x:hover:not(:disabled) { color: var(--neg); }
+    .part.edited { border-style: dashed; } .edit-dot { color: #f28e2b; font-size: 9px; vertical-align: middle; margin-left: 3px; }
+    .edited-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: rgba(242,142,43,.1); font-size: 12.5px; }
+    .arc-label.cancelled { text-decoration: line-through; color: var(--neg); } .arc-label.changed { color: #f28e2b; font-weight: 600; }
+    tr.cancelled-row td:first-child { color: var(--neg); } tr.changed-row td:first-child { color: #f28e2b; } .was { text-decoration: line-through; }
     .ev-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
     .ev-chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 5px 6px 5px 10px; background: var(--surface-2); font-size: 12.5px; }
     .ev-chip small { display: block; color: var(--muted); font-size: 11px; } .ev-ico { font-size: 16px; }
@@ -632,9 +655,24 @@ export class PersonaLabPage {
     const p = this.persona(); if (!p) return [];
     const close = [...p.people].filter(x => !/died|late /i.test(x.relation) && x.relation !== 'cat' && x.relation !== 'dog')
       .sort((a, b) => (b.closeness ?? 0) - (a.closeness ?? 0))[0];
-    return ['1 hr cardio in the evening', '30 min walk with a friend in the evening', 'a nutritious meal for dinner',
+    const adds = ['1 hr cardio in the evening', '30 min walk with a friend in the evening', 'a nutritious meal for dinner',
       close ? `phone call from ${close.name.split(' (')[0]}` : 'phone call from a loved one', 'a call from an old friend',
       'sad news at 3pm', 'missed breakfast', 'no morning coffee', '20 min nap at 3pm'];
+    const segs = this.day()?.segments ?? [];
+    const name = (l: string) => l.replace(/^[＋+✕✎\s]*\d{1,2}:\d{2}\s*·\s*/, '');
+    const fun = segs.find(x => ['social', 'exercise'].includes(x.scene.activity ?? ''));
+    const work = segs.find(x => x.scene.activity === 'work');
+    const withPeople = segs.find(x => (x.scene.people ?? []).some(id => p.people.find(q => q.id === id && !/died|late |cat|dog/i.test(q.relation))));
+    const edits: string[] = [];
+    if (fun) edits.push(`${name(fun.label)} is cancelled`);
+    if (work) edits.push(`${name(work.label).replace(/^The /, 'the ')} goes badly`);
+    if (withPeople) {
+      const who = p.people.find(q => withPeople.scene.people!.includes(q.id) && !/died|late |cat|dog/i.test(q.relation))!;
+      edits.push(`${who.name.split(' (')[0]} can't make ${name(withPeople.label).toLowerCase().replace(/ with .*/, '')}`);
+    }
+    const outdoor = segs.find(x => ['exercise', 'commute'].includes(x.scene.activity ?? '') && x.scene.weather !== 'sunny');
+    if (outdoor) edits.push(`${name(outdoor.label)} in the sunshine`);
+    return [...adds.slice(0, 6), ...edits, ...adds.slice(6)];
   });
   readonly learned = signal<LearnedLink[] | null>(null);
   readonly learnedStatus = signal<string>('');
@@ -759,6 +797,25 @@ export class PersonaLabPage {
     }
   }
 
+  // ---------- remove / change / hand edits ----------
+  /** Parts of the editable day that differ from the persona's original day. */
+  readonly editedParts = computed(() => {
+    const d = this.day(), orig = this.persona()?.days?.[this.dayIndex()];
+    if (!d || !orig) return [];
+    const norm = (sc: Scene) => JSON.stringify({ ...blankScene(), ...sc, people: [...(sc.people ?? [])].sort() });
+    return d.segments.filter(s => { const o = orig.segments.find(x => x.label === s.label); return !o || norm(o.scene) !== norm(s.scene); }).map(s => s.label);
+  });
+  private originalDay() { return this.persona()?.days?.[this.dayIndex()] ?? null; }
+  cancelPart(label: string) {
+    const name = label.replace(/^[＋+✕✎\s]*\d{1,2}:\d{2}\s*·\s*/, '');
+    const ev: LifeEvent = { text: `${name} is cancelled`, kind: 'cancel', hour: null, after: null, durationMin: null, intensity: null, valence: null,
+      person: null, food: null, scope: 'day', label: `Cancel: ${name}`, target: label, change: null };
+    const existing = (this.whatIf()?.events ?? []).filter(e => !(e.kind === 'cancel' && e.target === label));
+    this.runWhatIf({ events: [...existing, ev] });
+  }
+  compareEdits() { this.runWhatIf({ events: this.whatIf()?.events ?? [] }); }
+  resetDay() { this.pickDay(this.dayIndex()); this.dayResult.set(null); }
+
   // ---------- add something to their day ----------
   addExample(x: string) { const t = this.addText().trim(); this.addText.set(t ? `${t}; ${x}` : x); }
   addToDay() {
@@ -773,7 +830,7 @@ export class PersonaLabPage {
   removeEvent(i: number) {
     const w = this.whatIf(); if (!w) return;
     const events = w.events.filter((_, j) => j !== i);
-    if (!events.length) { this.clearWhatIf(); return; }
+    if (!events.length && !w.handEdited.length) { this.clearWhatIf(); return; }
     this.runWhatIf({ events });
   }
   clearWhatIf() {
@@ -839,7 +896,7 @@ export class PersonaLabPage {
         this.useLearned.set(!!q.learnedLinks); this.run();
       } else if (q.day) {
         this.setMode('day'); this.day.set(q.day); this.target.set(0); this.useLearned.set(!!q.learnedLinks);
-        if (h.kind === 'what-if') { this.whatIf.set(null); this.runWhatIf({ events: q.events ?? [] }); }
+        if (h.kind === 'what-if') { this.whatIf.set(null); this.runWhatIf({ events: q.events ?? [], ...(q.baseDay ? { baseDay: q.baseDay } : {}) }); }
         else this.run();
       }
     });
@@ -856,13 +913,15 @@ export class PersonaLabPage {
     if (h.kind === 'what-if') {
       const ch = (h.summary?.changes ?? []).filter((c: any) => !c.added);
       const net = ch.reduce((a: number, c: any) => a + (c.positive ?? 0) - (c.negative ?? 0), 0);
-      return `${(h.summary?.events ?? []).length} added · later parts ${net >= 0 ? '+' : '−'}${Math.abs(Math.round(net * 100))} pts net mood`;
+      const n = (h.summary?.events ?? []).length;
+      return `${n ? n + ' change' + (n === 1 ? '' : 's') : 'hand edits'} · later parts ${net >= 0 ? '+' : '−'}${Math.abs(Math.round(net * 100))} pts net mood`;
     }
     if (h.kind === 'compare') { const d = h.summary?.delta ?? {}; return `B vs A: positive ${d.positiveFraction >= 0 ? '+' : ''}${Math.round((d.positiveFraction ?? 0) * 100)} pts`; }
     return m ? `${pc(m.positiveFraction)} positive · ${pc(m.ruminationIndex)} rumination` : '';
   }
-  private runWhatIf(req: { text?: string; events?: LifeEvent[]; hour?: number | null; after?: string | null }) {
+  private runWhatIf(req: { text?: string; events?: LifeEvent[]; hour?: number | null; after?: string | null; baseDay?: DayPlan }) {
     this.whatIfLoading.set(true); this.error.set(null);
+    if (!req.baseDay && this.editedParts().length && this.originalDay()) req = { ...req, baseDay: this.originalDay()! };
     this.api.whatIf(this.who(), this.day()!, req, 7, this.learnedOn(), this.replayId == null).subscribe({
       next: w => {
         this.ranAs(w); this.whatIf.set(w); this.dayResult.set({ ...w.modified, runId: w.runId }); this.segmentNarration.set({}); this.whatIfLoading.set(false);
@@ -895,9 +954,11 @@ export class PersonaLabPage {
   personName(id: string) { return this.persona()?.people.find(p => p.id === id)?.name ?? id; }
   icon(kind: string) {
     return ({ exercise: '🏃', walk: '🚶', meal: '🍲', skip_meal: '🍽', caffeine: '☕', skip_caffeine: '☕', call: '📞', visit: '🏠',
-      news: '📰', nap: '😴', life: '🌱' } as Record<string, string>)[kind] ?? '＋';
+      news: '📰', nap: '😴', life: '🌱', cancel: '✕', change: '✎' } as Record<string, string>)[kind] ?? '＋';
   }
   evWhen(e: LifeEvent) {
+    if (e.kind === 'cancel') return 'removed from the day';
+    if (e.kind === 'change') return 'changes ' + (e.target ?? '').replace(/^[＋+✕✎\s]*\d{1,2}:\d{2}\s*·\s*/, '');
     if (e.scope === 'life' || e.kind === 'life') return 'in their life';
     if (e.after) return 'after ' + e.after.replace(/^\d{2}:\d{2} · /, '');
     if (e.hour != null) { const h = Math.floor(e.hour), m = Math.round((e.hour - h) * 60); return `at ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }

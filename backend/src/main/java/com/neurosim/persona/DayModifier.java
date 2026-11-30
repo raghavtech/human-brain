@@ -23,8 +23,9 @@ import java.util.Map;
 public final class DayModifier {
     private DayModifier() {}
 
+    /** {@code renamed}: label of a removed/changed part in the new day → its label in the original day. */
     public record Modified(Persona persona, Persona.DayPlan day, List<LifeEvent> applied, List<String> notes,
-                           List<String> addedParts) {}
+                           List<String> addedParts, Map<String, String> renamed) {}
 
     private static final int MAX_PARTS = 10;
 
@@ -32,19 +33,33 @@ public final class DayModifier {
         P p = new P(persona);
         List<Part> parts = new ArrayList<>();
         for (Persona.DaySegment s : day.segments()) parts.add(new Part(s.label(), s.durationSec() == null ? 30 : s.durationSec(), new SB(s.scene()), false));
-        double start = parts.isEmpty() ? 0 : parts.get(0).scene.hour;
+        double start = parts.isEmpty() ? 0 : parts.get(0).scene.hour;     // changes if the first part moves
         List<String> notes = new ArrayList<>(), added = new ArrayList<>();
         List<LifeEvent> applied = new ArrayList<>();
 
-        for (LifeEvent raw : events) {
+        Map<String, String> renamed = new LinkedHashMap<>();
+        // removals and changes first, so additions (and their after-effects) land on the day as edited
+        List<LifeEvent> ordered = new ArrayList<>(events);
+        ordered.sort(Comparator.comparingInt(x -> x != null && x.editsExistingPart() ? 0 : 1));
+        for (LifeEvent raw : ordered) {
             if (raw == null || raw.kind() == null) continue;
             LifeEvent e = raw;
+            if (e.editsExistingPart()) {
+                int i = findPart(parts, e.target(), renamed);
+                if (i < 0) { notes.add("Couldn't find the part of the day “" + e.text() + "” refers to; skipped."); continue; }
+                boolean ok = "cancel".equals(e.kind()) ? cancel(parts, i, p, renamed, notes) : change(e, parts, i, p, renamed, notes, start);
+                if (ok) {
+                    applied.add(e);
+                    if (i == 0 && "change".equals(e.kind())) start = parts.stream().mapToDouble(x -> x.scene.hour).findFirst().orElse(start);
+                }
+                continue;
+            }
             if ("custom".equals(e.kind())) { notes.add("Couldn't work out what “" + e.text() + "” is, so it was skipped. Try wording it like the examples."); continue; }
             if ("life".equals(e.kind()) || "life".equals(e.scope())) { applyLife(e, p, parts, notes); applied.add(e); continue; }
 
             // ---- placement: after a part, at a time, or the kind's usual time
             int afterIdx = -1;
-            if (e.after() != null) for (int i = 0; i < parts.size(); i++) if (parts.get(i).label.equalsIgnoreCase(e.after())) afterIdx = i;
+            if (e.after() != null) afterIdx = findPart(parts, e.after(), renamed);
             double hour = e.hour() != null ? e.hour()
                     : afterIdx >= 0 ? (parts.get(afterIdx).scene.hour + 0.75) % 24
                     : defaultHour(e, parts);
@@ -189,7 +204,104 @@ public final class DayModifier {
         }
 
         List<Persona.DaySegment> segs = parts.stream().map(x -> new Persona.DaySegment(x.label, x.duration, x.scene.build())).toList();
-        return new Modified(p.build(), new Persona.DayPlan(day.name() + " (changed)", day.description(), segs), applied, notes, added);
+        return new Modified(p.build(), new Persona.DayPlan(day.name() + " (changed)", day.description(), segs), applied, notes, added, renamed);
+    }
+
+    // --------------------------------------------------------------------------------------------- removals / changes
+
+    /** Index of a part by its current label, its label in the original day, or just its name ("The exam"). */
+    private static int findPart(List<Part> parts, String label, Map<String, String> renamed) {
+        if (label == null) return -1;
+        for (int i = 0; i < parts.size(); i++) {
+            String l = parts.get(i).label;
+            if (l.equalsIgnoreCase(label) || label.equalsIgnoreCase(renamed.get(l))) return i;
+        }
+        String name = EventParser.partName(label);
+        for (int i = 0; i < parts.size(); i++) if (EventParser.partName(parts.get(i).label).equalsIgnoreCase(name)) return i;
+        return -1;
+    }
+
+    private static void rename(List<Part> parts, int i, String label, Map<String, String> renamed) {
+        Part old = parts.get(i);
+        String original = renamed.getOrDefault(old.label, old.label);
+        renamed.remove(old.label);
+        if (!old.added) renamed.put(label, original);
+        parts.set(i, new Part(label, old.duration, old.scene, old.added));
+    }
+
+    /** The plan is off: they spend that time at home, resting, on their own. */
+    private static boolean cancel(List<Part> parts, int i, P p, Map<String, String> renamed, List<String> notes) {
+        Part part = parts.get(i);
+        SB sc = part.scene;
+        String was = EventParser.partName(part.label);
+        boolean missedOut = "social".equals(sc.activity) || "exercise".equals(sc.activity) || !sc.people.isEmpty();
+        String home = p.homePlace(parts);
+        sc.activity = "rest"; sc.location = home; sc.people = new ArrayList<>(); sc.food = null; sc.noise = 0.15;
+        sc.events = new ArrayList<>();
+        if (missedOut) sc.adjustments.add(new Scene.Adjustment("Plans fell through", "“" + was + "” didn't happen.",
+                Map.of("dopamine", -0.06, "serotonin", -0.02)));
+        rename(parts, i, "✕ " + clock(sc.hour) + " · " + was + " (cancelled: at home)", renamed);
+        notes.add("“" + was + "” is off: that time is spent resting at home" + (home == null ? "" : " (" + p.placeName(home) + ")") + " instead.");
+        return true;
+    }
+
+    private static boolean change(LifeEvent e, List<Part> parts, int i, P p, Map<String, String> renamed, List<String> notes, double start) {
+        LifeEvent.PartChange c = e.change();
+        if (c == null || c.isEmpty()) { notes.add("“" + e.text() + "” doesn't say what changes; skipped."); return false; }
+        Part part = parts.get(i);
+        SB sc = part.scene;
+        String was = EventParser.partName(part.label);
+        if (Boolean.TRUE.equals(c.alone())) sc.people = new ArrayList<>();
+        if (c.removePeople() != null) for (String ref : c.removePeople()) {
+            String id = p.hasPerson(ref) ? ref : p.idByName(ref);
+            if (id != null) sc.people.remove(id);
+        }
+        if (c.addPeople() != null) for (String ref : c.addPeople()) {
+            String id = resolvePerson(ref, p, notes);
+            if (id == null) continue;
+            if (p.isDeceased(id)) { notes.add(p.name(id) + " has died, so they can't be at “" + was + "”."); continue; }
+            if (!sc.people.contains(id)) sc.people.add(id);
+        }
+        if (c.location() != null) {
+            String id = p.placeId(c.location());
+            if (id != null) sc.location = id; else notes.add("Unknown place “" + c.location() + "”; location unchanged.");
+        }
+        if (c.food() != null) { sc.food = p.ensureFood(c.food(), 0.5); sc.hoursSinceMeal = 0.3; }
+        if (c.weather() != null && List.of("sunny", "cloudy", "rain", "storm", "snow", "fog").contains(c.weather())) sc.weather = c.weather();
+        if (c.activity() != null && Scene.ACTIVITIES.contains(c.activity())) sc.activity = c.activity();
+        if (c.hour() != null) sc.hour = ((c.hour() % 24) + 24) % 24;
+        if (c.outcome() != null) {
+            double o = Math.max(-1, Math.min(1, c.outcome()));
+            String topic = "how " + lowerFirst(was) + " went";
+            p.addTopic(topic, o < 0 ? "worry" : "hope", 0.85 * o, 0.9);
+            sc.events.add(new Scene.SceneEvent(12.0, 4.0, "cue", topic, 0.8));
+            if (o < 0) sc.events.add(new Scene.SceneEvent(6.0, 22.0, "threat", null, 0.4 * -o));
+            sc.adjustments.add(new Scene.Adjustment(o < 0 ? "It goes badly" : "It goes well", was,
+                    o < 0 ? Map.of("cortisol", 0.2 * -o, "norepinephrine", 0.2 * -o, "serotonin", -0.05 * -o) : Map.of("dopamine", 0.2 * o, "serotonin", 0.05 * o)));
+        }
+        rename(parts, i, "✎ " + clock(sc.hour) + " · " + was + " (changed)", renamed);
+        if (c.hour() != null) {
+            Part moved = parts.get(i);
+            double newStart = i == 0 ? sc.hour : start;
+            parts.sort(Comparator.comparingDouble(x -> dayTime(x.scene.hour, newStart)));
+            i = parts.indexOf(moved);
+        }
+        if (c.outcome() != null) {
+            double o = Math.max(-1, Math.min(1, c.outcome()));
+            String topic = "how " + lowerFirst(was) + " went";
+            double dt = dayTime(sc.hour, start);
+            after(parts, i + 1, dt, start, o < 0 ? 6.0 : 4.0, (later, f) -> {
+                later.scene.events.add(new Scene.SceneEvent(7.0, 2.0, "cue", topic, 0.55 * f));
+                later.scene.adjustments.add(new Scene.Adjustment("Still thinking about " + topic, String.format(Locale.ROOT, "%.0f%% of its pull left.", f * 100),
+                        o < 0 ? Map.of("cortisol", 0.12 * -o * f, "serotonin", -0.04 * -o * f) : Map.of("dopamine", 0.08 * o * f)));
+            });
+        }
+        notes.add("Changed “" + was + "”: " + EventParser.describe(c, p.build()) + ".");
+        return true;
+    }
+
+    private static String lowerFirst(String s) {
+        return s.isEmpty() ? s : (s.length() > 1 && Character.isUpperCase(s.charAt(1)) ? s : Character.toLowerCase(s.charAt(0)) + s.substring(1));
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -366,6 +478,24 @@ public final class DayModifier {
             String id = "added_" + name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
             if (!hasPerson(id)) people.add(new Persona.Person(id, name, "added in a what-if", 0.6, 0.5, null));
             return id;
+        }
+        String placeName(String id) {
+            return src.places() == null ? id : src.places().stream().filter(x -> x.id().equals(id)).map(Persona.Place::name).findFirst().orElse(id);
+        }
+        String placeId(String ref) {
+            if (src.places() == null) return null;
+            for (Persona.Place pl : src.places()) if (pl.id().equals(ref) || pl.name().equalsIgnoreCase(ref)) return pl.id();
+            return null;
+        }
+        /** Where "home" is on this day: the home-kind place they spend most parts in, else their first home-kind place. */
+        String homePlace(List<Part> parts) {
+            if (src.places() == null) return null;
+            java.util.Set<String> homes = new java.util.HashSet<>();
+            for (Persona.Place pl : src.places()) if ("home".equals(pl.kind())) homes.add(pl.id());
+            Map<String, Integer> count = new LinkedHashMap<>();
+            for (Part x : parts) if (x.scene.location != null && homes.contains(x.scene.location)) count.merge(x.scene.location, 1, Integer::sum);
+            return count.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey)
+                    .orElse(homes.isEmpty() ? null : src.places().stream().filter(pl -> "home".equals(pl.kind())).findFirst().get().id());
         }
         String placeOfKind(String... kinds) {
             if (src.places() == null) return null;

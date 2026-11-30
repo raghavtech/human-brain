@@ -53,6 +53,10 @@ public final class EventParser {
             if (has(t, "breakfast", "lunch", "dinner", "meal", "eat"))
                 return ev(raw, "skip_meal", hour == null ? mealHour(t, p, day) : hour, after, null, null, null, null, null, "day", "Missed " + mealWord(t));
         }
+        // ---- removing or changing a part of the day that is already planned
+        LifeEvent edit = editOfPart(raw, t, hour, p, day);
+        if (edit != null) return edit;
+
         if (has(t, "cardio", "run ", "running", "jog", "gym", "hiit", "spin", "workout", "work out", "swim", "cycling", "cycle ", "bike ride", "football", "tennis", "yoga")) {
             double intensity = has(t, "yoga", "stretch") ? 0.35 : has(t, "hiit", "cardio", "run ", "running", "spin") ? 0.85 : 0.65;
             return ev(raw, "exercise", hour, after, minutes == null ? 60.0 : minutes, intensity, null, person, null, "day", label(raw, "Exercise"));
@@ -201,6 +205,163 @@ public final class EventParser {
         if (has(t, "good", "great", "happy", "wonderful", "promot", "passed", "won ", "engaged", "married", "pregnant", "accepted",
                 "offer", "new job", "graduated", "adopted")) return 0.8;
         return 0;
+    }
+
+    // ================================================================== removals and changes
+
+    private static final java.util.Set<String> STOP = java.util.Set.of("the", "with", "and", "after", "before", "a", "an", "at", "in", "on",
+            "of", "to", "for", "up", "his", "her", "their", "my", "is", "day", "alone", "morning", "afternoon", "evening", "night", "late",
+            "early", "today", "tonight", "home", "short", "hours", "hours'", "sleep", "own");
+
+    /** The part of the day the text talks about, matched on the label's content words (people's names alone don't count). */
+    static Persona.DaySegment partMentioned(String t, Persona p, Persona.DayPlan day) {
+        if (day == null || day.segments() == null) return null;
+        java.util.Set<String> names = new java.util.HashSet<>();
+        if (p.people() != null) for (Persona.Person x : p.people()) names.add(x.name().toLowerCase(Locale.ROOT).split("[\\s(]+")[0]);
+        Persona.DaySegment best = null;
+        double bestScore = 0;
+        for (Persona.DaySegment s : day.segments()) {
+            double score = 0;
+            for (String w : partName(s.label()).toLowerCase(Locale.ROOT).split("[^a-z']+")) {
+                if (w.length() < 3 || STOP.contains(w) || !Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(t).find()) continue;
+                score += names.contains(w) ? 0.25 : 1;       // a name only breaks ties between parts
+            }
+            if (score >= 1 && score > bestScore) { bestScore = score; best = s; }
+        }
+        return best;
+    }
+
+    /** "09:30 · The exam" → "The exam". */
+    public static String partName(String label) {
+        return label == null ? "" : label.replaceFirst("^[＋+✕✎\\s]*\\d{1,2}:\\d{2}\\s*·\\s*", "").replaceFirst("\\s*\\((?:changed|cancelled)[^)]*\\)$", "");
+    }
+
+    private static LifeEvent editOfPart(String raw, String t, Double hour, Persona p, Persona.DayPlan day) {
+        Persona.DaySegment seg = partMentioned(t, p, day);
+        if (seg == null) return null;
+        String name = partName(seg.label());
+        List<String> mentioned = peopleMentioned(t, p);
+        Scene sc = seg.scene() == null ? null : seg.scene().normalized();
+        List<String> there = sc == null ? List.of() : sc.people();
+
+        // someone drops out ("Sam can't make dinner") — before cancellation, since it isn't the whole part that's off
+        if (!mentioned.isEmpty() && has(t, "can't make", "cannot make", "can't come", "cannot come", "cancels on", "bails", "doesn't come",
+                "does not come", "isn't there", "is not there", "not there", "without", "can't join", "doesn't show", "no-show", "stood up")) {
+            List<String> out = mentioned.stream().filter(there::contains).toList();
+            if (out.isEmpty()) out = List.of(mentioned.get(0));
+            return change(raw, seg, new LifeEvent.PartChange(null, null, out, null, null, null, null, null, null), p);
+        }
+        if (has(t, "cancel", "called off", "call off", "calls off", "skip", "misses", "missed", " miss ", "doesn't go", "does not go",
+                "didn't go", " no ", "isn't happening", "not happening", "doesn't happen", "stays home instead", "stays in instead",
+                "drop ", "remove", "rained off", "postponed"))
+            return LifeEvent.cancel(raw, seg.label(), "Cancel: " + name);
+
+        Double newHour = null;
+        if (hour != null && has(t, "move", "moved", "moves", "reschedul", "pushed", "shifted", "brought forward", "starts at", "is at",
+                "now at", "happens at", "instead at", "later", "earlier")) newHour = hour;
+        else if (hour == null && sc != null && has(t, "later", "earlier", "pushed back", "brought forward")) {
+            double shift = has(t, "much later", "hours later") ? 2.5 : 1.5;
+            newHour = ((sc.hour() + (has(t, "earlier", "brought forward") ? -shift : shift)) % 24 + 24) % 24;
+        }
+        Boolean alone = has(t, "alone", "by herself", "by himself", "by themselves", "on her own", "on his own", "on their own", "solo") ? Boolean.TRUE : null;
+        List<String> add = new ArrayList<>(), remove = new ArrayList<>();
+        if (has(t, "instead of")) {
+            String afterInstead = t.substring(t.indexOf("instead of"));
+            for (String id : mentioned) if (afterInstead.contains(firstName(p, id))) remove.add(id); else add.add(id);
+        } else if (alone == null && has(t, "with ", "joined by", "joins", "comes too", "come along", "comes along", "brings"))
+            for (String id : mentioned) if (!there.contains(id)) add.add(id);
+        if (add.isEmpty() && alone == null && has(t, "with a friend", "with friends", "with an old friend")) {
+            String friend = person(t, p);
+            if (friend != null && !there.contains(friend)) add.add(friend);
+        }
+        String weather = weatherWord(t);
+        Double outcome = has(t, "goes badly", "went badly", "goes wrong", "went wrong", "goes terribly", "bombs", "fails", "failed", "disaster",
+                "awful", "terrible", "humiliat", "embarrass", "badly", "lost the", "loses") ? Double.valueOf(-0.8)
+                : has(t, "goes well", "went well", "aced", "aces", "nails", "nailed", "goes great", "brilliant", "wins", "won the", "great time",
+                "lovely time", "goes perfectly", "smoothly") ? Double.valueOf(0.8) : null;
+        String place = null;
+        if (has(t, "instead", "moves to", "moved to", "move to", "relocat")) {
+            place = placeMentioned(t, p);
+            if (place != null && sc != null && place.equals(sc.location())) place = null;
+        }
+        String food = null;
+        if (has(t, "instead", "eats", "has ", "with ", "order")) {
+            String f = food(t, p);
+            if (f != null && (sc == null || !f.equals(sc.food()))) food = f;
+        }
+        LifeEvent.PartChange c = new LifeEvent.PartChange(newHour, add.isEmpty() ? null : add, remove.isEmpty() ? null : remove, alone,
+                place, food, weather, null, outcome);
+        if (c.isEmpty()) return null;
+        return change(raw, seg, c, p);
+    }
+
+    private static LifeEvent change(String raw, Persona.DaySegment seg, LifeEvent.PartChange c, Persona p) {
+        return LifeEvent.change(raw, seg.label(), c, partName(seg.label()) + ": " + describe(c, p));
+    }
+
+    /** "moved to 21:00, without Sam, in the rain, goes badly". */
+    public static String describe(LifeEvent.PartChange c, Persona p) {
+        List<String> bits = new ArrayList<>();
+        if (c.hour() != null) bits.add("moved to " + DayModifier.clock(c.hour()));
+        if (Boolean.TRUE.equals(c.alone())) bits.add("alone");
+        if (c.removePeople() != null && !c.removePeople().isEmpty()) bits.add("without " + names(c.removePeople(), p));
+        if (c.addPeople() != null && !c.addPeople().isEmpty()) bits.add("with " + names(c.addPeople(), p));
+        if (c.location() != null) bits.add("at " + placeName(c.location(), p));
+        if (c.food() != null) bits.add("eating " + c.food());
+        if (c.weather() != null) bits.add(switch (c.weather()) { case "rain" -> "in the rain"; case "storm" -> "in a storm"; case "snow" -> "in the snow";
+            case "sunny" -> "in the sunshine"; case "fog" -> "in fog"; default -> c.weather(); });
+        if (c.activity() != null) bits.add("as " + c.activity());
+        if (c.outcome() != null) bits.add(c.outcome() < 0 ? "goes badly" : "goes well");
+        return bits.isEmpty() ? "changed" : String.join(", ", bits);
+    }
+
+    private static String names(List<String> ids, Persona p) {
+        return String.join(" and ", ids.stream().map(id -> p.people() == null ? id : p.people().stream().filter(x -> x.id().equals(id))
+                .map(x -> x.name().split(" \\(")[0]).findFirst().orElse(id)).toList());
+    }
+
+    private static String placeName(String id, Persona p) {
+        return p.places() == null ? id : p.places().stream().filter(x -> x.id().equals(id)).map(Persona.Place::name).findFirst().orElse(id);
+    }
+
+    private static String firstName(Persona p, String id) {
+        return p.people().stream().filter(x -> x.id().equals(id)).map(x -> x.name().toLowerCase(Locale.ROOT).split("[\\s(]+")[0]).findFirst().orElse(id);
+    }
+
+    /** Every persona person named in the text (by first name), in order of appearance. */
+    static List<String> peopleMentioned(String t, Persona p) {
+        if (p.people() == null) return List.of();
+        record Hit(int at, String id) {}
+        List<Hit> hits = new ArrayList<>();
+        for (Persona.Person x : p.people()) {
+            String first = x.name().toLowerCase(Locale.ROOT).split("[\\s(]+")[0];
+            if (first.length() < 3) continue;
+            Matcher m = Pattern.compile("\\b" + Pattern.quote(first) + "\\b").matcher(t);
+            if (m.find()) hits.add(new Hit(m.start(), x.id()));
+        }
+        return hits.stream().sorted(java.util.Comparator.comparingInt(Hit::at)).map(Hit::id).toList();
+    }
+
+    static String placeMentioned(String t, Persona p) {
+        if (p.places() == null) return null;
+        String best = null; int bestScore = 0;
+        for (Persona.Place pl : p.places()) {
+            int score = 0;
+            for (String w : pl.name().toLowerCase(Locale.ROOT).split("[^a-z']+"))
+                if (w.length() > 3 && !STOP.contains(w) && Pattern.compile("\\b" + Pattern.quote(w) + "\\b").matcher(t).find()) score++;
+            if (score > bestScore) { bestScore = score; best = pl.id(); }
+        }
+        return best;
+    }
+
+    static String weatherWord(String t) {
+        if (has(t, "thunder", "storm")) return "storm";
+        if (Pattern.compile("\\b(rain|raining|rainy|downpour|drizzle)\\b").matcher(t).find()) return "rain";
+        if (Pattern.compile("\\b(snow|snowing|snowy)\\b").matcher(t).find()) return "snow";
+        if (Pattern.compile("\\b(sun|sunny|sunshine)\\b").matcher(t).find()) return "sunny";
+        if (Pattern.compile("\\b(fog|foggy|mist|misty)\\b").matcher(t).find()) return "fog";
+        if (Pattern.compile("\\b(cloudy|overcast|grey)\\b").matcher(t).find()) return "cloudy";
+        return null;
     }
 
     private static boolean has(String t, String... words) {

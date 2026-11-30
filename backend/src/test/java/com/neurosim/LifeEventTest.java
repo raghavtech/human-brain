@@ -146,6 +146,95 @@ class LifeEventTest {
                 .andExpect(jsonPath("$.events[0].after").value("13:00 · Pizza with Dan"));
     }
 
+    @Test
+    void parsesRemovalsAndChanges() {
+        Persona p = leo();
+        Persona.DayPlan d = day(p);
+        LifeEvent off = EventParser.parse("football is cancelled", p, d);
+        assertEquals("cancel", off.kind());
+        assertEquals("19:00 · Football with Dan", off.target());
+
+        LifeEvent noDan = EventParser.parse("Dan can't make pizza", p, d);
+        assertEquals("change", noDan.kind());
+        assertEquals(List.of("dan"), noDan.change().removePeople());
+
+        LifeEvent bad = EventParser.parse("the exam goes badly", p, d);
+        assertEquals("change", bad.kind());
+        assertTrue(bad.change().outcome() < 0);
+
+        assertEquals("rain", EventParser.parse("pizza with Dan in the rain", p, d).change().weather());
+        assertEquals(14.5, EventParser.parse("move the pizza to 14:30", p, d).change().hour());
+        assertEquals(List.of("ines"), EventParser.parse("Inês joins the library revision", p, d).change().addPeople());
+
+        // additions are still additions
+        Persona maya = PersonaLibrary.get("maya");
+        assertEquals("meal", EventParser.parse("a nutritious meal for dinner", maya, maya.days().get(0)).kind());
+        assertEquals("call", EventParser.parse("phone call from Sam", maya, maya.days().get(0)).kind());
+        Persona h = PersonaLibrary.get("harold");
+        assertEquals("walk", EventParser.parse("30 min walk with a friend in the evening", h, h.days().get(0)).kind());
+        LifeEvent alone = EventParser.parse("Maya has dinner alone", maya, maya.days().get(0));
+        assertEquals("change", alone.kind());
+        assertEquals(Boolean.TRUE, alone.change().alone());
+    }
+
+    @Test
+    void cancellingAndChangingRewriteThoseParts() {
+        Persona p = leo();
+        Persona.DayPlan d = day(p);
+        DayModifier.Modified m = DayModifier.apply(p, d, EventParser.parseAll("football is cancelled; the exam goes badly; move the pizza to 14:30", p, d));
+        assertEquals(3, m.applied().size());
+        List<String> labels = m.day().segments().stream().map(Persona.DaySegment::label).toList();
+        assertEquals(6, labels.size());
+        Persona.DaySegment football = m.day().segments().stream().filter(s -> s.label().startsWith("✕")).findFirst().orElseThrow();
+        assertEquals("rest", football.scene().normalized().activity());
+        assertTrue(football.scene().normalized().people().isEmpty());
+        assertEquals("19:00 · Football with Dan", m.renamed().get(football.label()));
+        assertTrue(labels.get(2).startsWith("✎ 14:30 · Pizza with Dan"), labels.toString());
+        // a bad exam lingers into later parts, fading
+        Scene pizza = m.day().segments().get(2).scene().normalized();
+        Scene late = m.day().segments().get(5).scene().normalized();
+        double c1 = lingering(pizza), c2 = lingering(late);
+        assertTrue(c1 > 0 && c2 > 0 && c1 > c2, c1 + " vs " + c2);
+    }
+
+    @Test
+    void whatIfReportsCancelledPartsAgainstTheOriginal() throws Exception {
+        mvc.perform(post("/api/personas/what-if").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"personaId\":\"leo\",\"text\":\"football is cancelled\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events[0].kind").value("cancel"))
+                .andExpect(jsonPath("$.diffs[4].cancelled").value(true))
+                .andExpect(jsonPath("$.diffs[4].was").value("19:00 · Football with Dan"))
+                .andExpect(jsonPath("$.diffs[4].positiveShare").isNumber())
+                .andExpect(jsonPath("$.diffs[3].beforeChange").value(true));
+    }
+
+    @Test
+    void handEditsAreComparedWithTheOriginalDay() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        Persona p = leo();
+        Persona.DayPlan d = day(p);
+        Persona.DaySegment exam = d.segments().get(1);
+        Scene s = exam.scene();
+        Scene stormy = new Scene(s.location(), s.people(), s.season(), "storm", s.temperatureC(), s.hour(), s.hoursSinceMeal(), s.food(),
+                s.noise(), s.activity(), s.sleepHours(), s.caffeine(), s.events());
+        List<Persona.DaySegment> segs = new java.util.ArrayList<>(d.segments());
+        segs.set(1, new Persona.DaySegment(exam.label(), exam.durationSec(), stormy));
+        Persona.DayPlan edited = new Persona.DayPlan(d.name(), d.description(), segs);
+        String body = "{\"personaId\":\"leo\",\"events\":[],\"day\":" + json.writeValueAsString(edited) + ",\"baseDay\":" + json.writeValueAsString(d) + "}";
+        mvc.perform(post("/api/personas/what-if").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.handEdited", contains("09:30 · The exam")))
+                .andExpect(jsonPath("$.diffs[0].beforeChange").value(true))
+                .andExpect(jsonPath("$.diffs[1].changed").value(true))
+                .andExpect(jsonPath("$.diffs[1].beforeChange").value(false));
+    }
+
+    private static double lingering(Scene s) {
+        return s.adjustments().stream().filter(a -> a.label().startsWith("Still thinking"))
+                .mapToDouble(a -> a.deltas().getOrDefault("cortisol", 0.0)).sum();
+    }
+
     private static double cortisolAdj(Scene s) {
         return s.normalized().adjustments().stream().filter(a -> a.label().startsWith("After the"))
                 .mapToDouble(a -> a.deltas().getOrDefault("cortisol", 0.0)).sum();

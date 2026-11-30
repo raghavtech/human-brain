@@ -210,7 +210,10 @@ public class NeuroAdvisor {
     private static final String EVENT_SYSTEM = """
             You classify short descriptions of something added to a fictional person's day or life into structured events
             for a brain simulator. Use only these kinds: exercise, walk, meal, skip_meal, caffeine, skip_caffeine, call, visit,
-            news, nap, life. Use "news" for any emotionally charged moment (an argument, praise, a scare, a surprise) with
+            news, nap, life, cancel, change. Use "cancel" when a listed part of the day no longer happens, and "change" when a
+            listed part still happens but differently (time, who is there, place, food, weather, activity, or how it goes:
+            outcome -1..1); for both, target must be copied exactly from the listed day parts, and change lists only what the
+            text says changes (other fields null). For any other kind, target and change are null. Use "news" for any emotionally charged moment (an argument, praise, a scare, a surprise) with
             valence -1..1 and intensity 0..1. Use "life" only for lasting life changes with no time of day (a new job, a breakup).
             hour is 0-24 (decimal) or null when no time is given; after is null unless the text names a part of the day, and then
             it must be copied exactly from the listed day parts. person must be a listed person id, or a short new name such as
@@ -219,13 +222,21 @@ public class NeuroAdvisor {
     private static final String EVENT_SCHEMA = """
             {"type":"object","additionalProperties":false,"required":["events"],
              "properties":{"events":{"type":"array","items":{"type":"object","additionalProperties":false,
-               "required":["text","kind","hour","after","durationMin","intensity","valence","person","food","scope","label"],
+               "required":["text","kind","hour","after","durationMin","intensity","valence","person","food","scope","label","target","change"],
                "properties":{
                  "text":{"type":"string"},"kind":{"type":"string"},
                  "hour":{"type":["number","null"]},"after":{"type":["string","null"]},
                  "durationMin":{"type":["number","null"]},"intensity":{"type":["number","null"]},
                  "valence":{"type":["number","null"]},"person":{"type":["string","null"]},
-                 "food":{"type":["string","null"]},"scope":{"type":"string"},"label":{"type":"string"}}}}}}""";
+                 "food":{"type":["string","null"]},"scope":{"type":"string"},"label":{"type":"string"},
+                 "target":{"type":["string","null"]},
+                 "change":{"type":["object","null"],"additionalProperties":false,
+                   "required":["hour","addPeople","removePeople","alone","location","food","weather","activity","outcome"],
+                   "properties":{"hour":{"type":["number","null"]},
+                     "addPeople":{"type":["array","null"],"items":{"type":"string"}},
+                     "removePeople":{"type":["array","null"],"items":{"type":"string"}},
+                     "alone":{"type":["boolean","null"]},"location":{"type":["string","null"]},"food":{"type":["string","null"]},
+                     "weather":{"type":["string","null"]},"activity":{"type":["string","null"]},"outcome":{"type":["number","null"]}}}}}}}}""";
 
     /** Ask the model to classify event text the rule-based parser could not. Returns null when no model is available. */
     public List<com.neurosim.persona.LifeEvent> interpretEvents(String text, String context) {

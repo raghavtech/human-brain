@@ -109,7 +109,7 @@ public class PersonaController {
         return out;
     }
 
-    public record WhatIfRequest(String personaId, Persona persona, String dayName, Persona.DayPlan day, String text,
+    public record WhatIfRequest(String personaId, Persona persona, String dayName, Persona.DayPlan day, Persona.DayPlan baseDay, String text,
                                 List<LifeEvent> events, Double hour, String after, Long seed, Boolean learnedLinks, Boolean useModel) {}
 
     /** Turn typed text into events (rules first, the language model for anything the rules can't place). */
@@ -124,28 +124,40 @@ public class PersonaController {
         return out;
     }
 
-    /** Run the day as planned and again with the events added (same seed), and report what changed. */
+    /**
+     * Run the original day and the changed day (events added, removed or changed, plus any hand edits) with the same seeds,
+     * and report what changed, part by part.
+     */
     @PostMapping("/what-if")
     @SuppressWarnings("unchecked")
     public Map<String, Object> whatIf(@RequestBody WhatIfRequest r, @RequestParam(defaultValue = "true") boolean record) {
         Persona p = resolve(r.personaId(), r.persona());
-        Persona.DayPlan plan = plan(p, r.dayName(), r.day());
+        Persona.DayPlan plan = plan(p, r.dayName(), r.day());                 // the day as the user has it (maybe hand-edited)
+        Persona.DayPlan basePlan = r.baseDay() != null ? r.baseDay() : plan;  // the original day to compare against
+        validateDay(plan); validateDay(basePlan);
         List<String> notes = new ArrayList<>();
-        List<LifeEvent> events = r.events() != null && !r.events().isEmpty() ? r.events() : interpret(r, p, plan, notes);
+        boolean noText = r.text() == null || r.text().isBlank();
+        List<LifeEvent> events = r.events() != null && (!r.events().isEmpty() || noText) ? r.events() : interpret(r, p, plan, notes);
         if (events.size() > 6) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "add at most 6 things at once");
+        List<String> handEdited = handEdits(basePlan, plan);
+        if (events.isEmpty() && handEdited.isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "nothing to change: type something, or edit a part of the day first");
         DayModifier.Modified m = DayModifier.apply(p, plan, events);
         notes.addAll(m.notes());
+        if (!handEdited.isEmpty()) notes.add(0, "Includes your edits to " + String.join(", ", handEdited.stream().map(EventParser::partName).toList()) + ".");
+        Map<String, String> renamed = m.renamed();
         long seed = r.seed() == null ? 7 : r.seed();
         List<Object[]> extra = links(p, r.learnedLinks());
-        // the first part the events touch; everything before it is the same moment of the same day
+
+        // the first part that differs; everything before it is the same moment of the same day
         int firstChange = 0;
-        while (firstChange < plan.segments().size() && firstChange < m.day().segments().size()
-                && same(plan.segments().get(firstChange), m.day().segments().get(firstChange))) firstChange++;
+        while (firstChange < basePlan.segments().size() && firstChange < m.day().segments().size()
+                && same(basePlan.segments().get(firstChange), m.day().segments().get(firstChange))) firstChange++;
         // average a few runs per side so the difference reflects the change, not one run's chance
         int runs = 3;
         List<Map<String, Object>> bases = new ArrayList<>(), mods = new ArrayList<>();
         for (int k = 0; k < runs; k++) {
-            bases.add(PersonaSimulator.runDay(p, plan, seed + k, extra));
+            bases.add(PersonaSimulator.runDay(p, basePlan, seed + k, extra));
             mods.add(PersonaSimulator.runDay(m.persona(), m.day(), seed + k, extra));
         }
         Map<String, Object> base = bases.get(0), mod = mods.get(0);
@@ -153,47 +165,91 @@ public class PersonaController {
         List<PersonaSimulator.SegmentSummary> ms = new ArrayList<>((List<PersonaSimulator.SegmentSummary>) mod.get("segments"));
         for (int i = 0; i < firstChange; i++) ms.set(i, bs.get(i));
         mod.put("segments", ms);
+        Set<String> cancelled = new java.util.HashSet<>(), changed = new java.util.HashSet<>(handEdited);
+        renamed.forEach((now, orig) -> (now.startsWith("✕") ? cancelled : changed).add(now));
+
         List<Map<String, Object>> diffs = new ArrayList<>();
         for (int i = 0; i < ms.size(); i++) {
             PersonaSimulator.SegmentSummary s = ms.get(i);
+            String baseLabel = renamed.getOrDefault(s.label(), s.label());
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("label", s.label());
-            PersonaSimulator.SegmentSummary b = bs.stream().filter(x -> x.label().equals(s.label())).findFirst().orElse(null);
+            if (!baseLabel.equals(s.label())) d.put("was", baseLabel);
+            PersonaSimulator.SegmentSummary b = bs.stream().filter(x -> x.label().equals(baseLabel)).findFirst().orElse(null);
             d.put("added", b == null);
+            d.put("cancelled", cancelled.contains(s.label()));
+            d.put("changed", changed.contains(s.label()));
             d.put("beforeChange", i < firstChange);
+            // 3-run averages for the before/after bars (part i before the change is identical by construction)
+            boolean pre = i < firstChange;
+            d.put("afterPositive", pre ? s.positiveShare() : avg(mods, s.label(), PersonaSimulator.SegmentSummary::positiveShare));
+            d.put("afterNegative", pre ? s.negativeShare() : avg(mods, s.label(), PersonaSimulator.SegmentSummary::negativeShare));
             if (b != null) {
-                final int idx = i;
-                d.put("positiveShare", i < firstChange ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::positiveShare) - avg(bases, s.label(), PersonaSimulator.SegmentSummary::positiveShare));
-                d.put("negativeShare", i < firstChange ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::negativeShare) - avg(bases, s.label(), PersonaSimulator.SegmentSummary::negativeShare));
-                d.put("memoryShare", i < firstChange ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::memoryShare) - avg(bases, s.label(), PersonaSimulator.SegmentSummary::memoryShare));
+                d.put("beforePositive", pre ? b.positiveShare() : avg(bases, baseLabel, PersonaSimulator.SegmentSummary::positiveShare));
+                d.put("beforeNegative", pre ? b.negativeShare() : avg(bases, baseLabel, PersonaSimulator.SegmentSummary::negativeShare));
+            }
+            if (b != null) {
+                boolean before = i < firstChange;
+                d.put("positiveShare", before ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::positiveShare) - avg(bases, baseLabel, PersonaSimulator.SegmentSummary::positiveShare));
+                d.put("negativeShare", before ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::negativeShare) - avg(bases, baseLabel, PersonaSimulator.SegmentSummary::negativeShare));
+                d.put("memoryShare", before ? 0.0 : avg(mods, s.label(), PersonaSimulator.SegmentSummary::memoryShare) - avg(bases, baseLabel, PersonaSimulator.SegmentSummary::memoryShare));
                 // standard error of the difference in mood shares: changes smaller than ~2× this are within run-to-run chance
-                d.put("noise", i < firstChange ? 0.0 : Math.sqrt((sq(bases, s.label()) + sq(mods, s.label())) / runs));
+                d.put("noise", before ? 0.0 : Math.sqrt((sq(bases, baseLabel) + sq(mods, s.label())) / runs));
                 Map<String, Double> chem = new LinkedHashMap<>();
                 for (String k : s.chemistry().keySet())
-                    chem.put(k, idx < firstChange ? 0.0 : avg(mods, s.label(), x -> x.chemistry().getOrDefault(k, 0.0)) - avg(bases, s.label(), x -> x.chemistry().getOrDefault(k, 0.0)));
+                    chem.put(k, before ? 0.0 : avg(mods, s.label(), x -> x.chemistry().getOrDefault(k, 0.0)) - avg(bases, baseLabel, x -> x.chemistry().getOrDefault(k, 0.0)));
                 d.put("chemistry", chem);
-                List<String> st = s.themes().stream().map(t -> t.name()).toList(), bt = b.themes().stream().map(t -> t.name()).toList();
+                List<String> st = s.themes().stream().map(PersonaSimulator.Theme::name).toList(), bt = b.themes().stream().map(PersonaSimulator.Theme::name).toList();
                 d.put("newThemes", st.stream().filter(t -> !bt.contains(t)).toList());
                 d.put("goneThemes", bt.stream().filter(t -> !st.contains(t)).toList());
             }
             diffs.add(d);
         }
-        if (firstChange > 0) notes.add("Parts before " + DayModifier.clockOf(m.day().segments().get(Math.min(firstChange, m.day().segments().size() - 1)).scene())
-                + " happen before anything changes, so they are shown exactly as in the original day.");
+        if (firstChange > 0 && firstChange < m.day().segments().size())
+            notes.add("Parts before " + DayModifier.clockOf(m.day().segments().get(firstChange).scene())
+                    + " happen before anything changes, so they are shown exactly as in the original day.");
         notes.add("Differences are averaged over " + runs + " runs of each day (seeds " + seed + "–" + (seed + runs - 1) + ").");
+
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("events", m.applied());
         out.put("notes", notes);
         out.put("addedParts", m.addedParts());
+        out.put("handEdited", handEdited);
         out.put("baseline", base);
         out.put("modified", mod);
         out.put("modifiedDay", m.day());
         out.put("modifiedPersona", m.persona());
         out.put("diffs", diffs);
-        if (record) out.put("runId", store.recordRun("what-if", p, plan.name() + " + " + String.join(" + ", m.applied().stream().map(LifeEvent::label).toList()),
-                request(r.personaId(), r.persona(), "day", plan, "events", m.applied(), "seed", seed, "learnedLinks", r.learnedLinks()),
-                Summaries.whatIf(out)));
+        String what = String.join(" + ", m.applied().stream().map(LifeEvent::label).toList());
+        if (!handEdited.isEmpty()) what = (what.isEmpty() ? "" : what + " + ") + "hand edits";
+        if (record) out.put("runId", store.recordRun("what-if", p, basePlan.name() + " + " + what,
+                request(r.personaId(), r.persona(), "day", plan, "baseDay", handEdited.isEmpty() ? null : basePlan, "events", m.applied(),
+                        "seed", seed, "learnedLinks", r.learnedLinks()), Summaries.whatIf(out)));
         return out;
+    }
+
+    /** Labels of parts the user edited by hand (same label in both days, different scene). */
+    private static List<String> handEdits(Persona.DayPlan base, Persona.DayPlan edited) {
+        if (base == edited) return List.of();
+        List<String> out = new ArrayList<>();
+        for (Persona.DaySegment s : edited.segments()) {
+            Persona.DaySegment b = base.segments().stream().filter(x -> x.label().equals(s.label())).findFirst().orElse(null);
+            if (b == null || !same(b, s)) out.add(s.label());
+        }
+        return out;
+    }
+
+    private static void validateDay(Persona.DayPlan plan) {
+        if (plan == null || plan.segments() == null || plan.segments().isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "provide a day plan with at least one segment");
+        if (plan.segments().size() > 10) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "at most 10 segments in a day");
+        double total = 0;
+        for (Persona.DaySegment sg : plan.segments()) {
+            double d = sg.durationSec() == null ? 30 : sg.durationSec();
+            if (d < 10 || d > 90) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "each segment needs 10–90 s");
+            total += d;
+        }
+        if (total > 300) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "a day can sample at most 300 s of thought");
     }
 
     /** Sample variance (across runs) of a part's positive-minus-negative share. */
@@ -236,7 +292,7 @@ public class PersonaController {
         }
         // the placement selector overrides whatever the text said
         if (r.hour() != null || r.after() != null)
-            parsed.replaceAll(e -> "life".equals(e.kind()) ? e : e.withPlacement(r.hour(), r.after()));
+            parsed.replaceAll(e -> "life".equals(e.kind()) || e.editsExistingPart() ? e : e.withPlacement(r.hour(), r.after()));
         return parsed;
     }
 
@@ -252,6 +308,25 @@ public class PersonaController {
         Double mins = x.durationMin() == null ? null : Math.max(5, Math.min(240, x.durationMin()));
         String label = x.label() == null || x.label().isBlank() ? orig.label() : x.label().substring(0, Math.min(40, x.label().length()));
         String food = x.food() != null && x.food().length() > 40 ? null : x.food();
+        if (x.editsExistingPart()) {
+            String target = x.target() == null ? null : plan.segments().stream().map(Persona.DaySegment::label)
+                    .filter(l -> l.equalsIgnoreCase(x.target()) || EventParser.partName(l).equalsIgnoreCase(EventParser.partName(x.target()))).findFirst().orElse(null);
+            if (target == null) return null;
+            if ("cancel".equals(x.kind())) return LifeEvent.cancel(orig.text(), target, "Cancel: " + EventParser.partName(target));
+            LifeEvent.PartChange c = x.change();
+            if (c == null) return null;
+            Double o = c.outcome() == null ? null : Math.max(-1, Math.min(1, c.outcome()));
+            Double h = c.hour() == null ? null : Math.max(0, Math.min(23.99, c.hour()));
+            String wx = c.weather() != null && List.of("sunny", "cloudy", "rain", "storm", "snow", "fog").contains(c.weather()) ? c.weather() : null;
+            String act = c.activity() != null && Scene.ACTIVITIES.contains(c.activity()) ? c.activity() : null;
+            String loc = c.location() != null && p.places() != null && p.places().stream().anyMatch(pl -> pl.id().equals(c.location())) ? c.location() : null;
+            List<String> addP = c.addPeople() == null ? null : c.addPeople().stream().filter(s -> s != null && s.length() <= 40).limit(4).toList();
+            List<String> remP = c.removePeople() == null ? null : c.removePeople().stream().filter(s -> s != null && s.length() <= 40).limit(4).toList();
+            String f = c.food() != null && c.food().length() <= 40 ? c.food() : null;
+            LifeEvent.PartChange safe = new LifeEvent.PartChange(h, addP, remP, c.alone(), loc, f, wx, act, o);
+            if (safe.isEmpty()) return null;
+            return LifeEvent.change(orig.text(), target, safe, EventParser.partName(target) + ": " + EventParser.describe(safe, p));
+        }
         return new LifeEvent(orig.text(), x.kind(), hour, after, mins, intensity, valence, person, food,
                 "life".equals(x.kind()) ? "life" : "day", label);
     }
@@ -259,7 +334,9 @@ public class PersonaController {
     private static String eventContext(Persona p, Persona.DayPlan plan) {
         StringBuilder sb = new StringBuilder("<person>").append(p.name()).append(", ").append(p.age()).append(", ").append(p.occupation()).append("</person>\n<people>");
         if (p.people() != null) p.people().forEach(x -> sb.append(x.id()).append(" = ").append(x.name()).append(" (").append(x.relation()).append("); "));
-        sb.append("</people>\n<day_parts>");
+        sb.append("</people>\n<places>");
+        if (p.places() != null) p.places().forEach(x -> sb.append(x.id()).append(" = ").append(x.name()).append("; "));
+        sb.append("</places>\n<day_parts>");
         plan.segments().forEach(s -> sb.append(s.label()).append(" @ ").append(s.scene() == null ? "?" : s.scene().hour()).append("h; "));
         return sb.append("</day_parts>").toString();
     }

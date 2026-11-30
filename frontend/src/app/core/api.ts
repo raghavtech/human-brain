@@ -65,10 +65,13 @@ export interface HistoryRun { id: number; kind: 'scene' | 'compare' | 'day' | 'w
   summary: any; createdAt: string; narrations: number; }
 export interface HistoryDetail extends Omit<HistoryRun, 'narrations'> { request: any; narrations: { id: number; part: string | null; text: string; model: string; createdAt: string }[]; }
 export interface LifeEvent { text: string; kind: string; hour: number | null; after: string | null; durationMin: number | null;
-  intensity: number | null; valence: number | null; person: string | null; food: string | null; scope: string; label: string; }
-export interface SegmentDiff { label: string; added: boolean; beforeChange: boolean; positiveShare?: number; negativeShare?: number;
+  intensity: number | null; valence: number | null; person: string | null; food: string | null; scope: string; label: string;
+  target?: string | null; change?: PartChange | null; }
+export interface PartChange { hour: number | null; addPeople: string[] | null; removePeople: string[] | null; alone: boolean | null;
+  location: string | null; food: string | null; weather: string | null; activity: string | null; outcome: number | null; }
+export interface SegmentDiff { label: string; was?: string; added: boolean; cancelled?: boolean; changed?: boolean; beforeChange: boolean; beforePositive?: number; beforeNegative?: number; afterPositive?: number; afterNegative?: number; positiveShare?: number; negativeShare?: number;
   memoryShare?: number; noise?: number; chemistry?: Record<string, number>; newThemes?: string[]; goneThemes?: string[]; }
-export interface WhatIf { events: LifeEvent[]; notes: string[]; addedParts: string[]; baseline: DayRun; modified: DayRun;
+export interface WhatIf { events: LifeEvent[]; notes: string[]; addedParts: string[]; handEdited: string[]; baseline: DayRun; modified: DayRun;
   modifiedDay: DayPlan; modifiedPersona: Persona; diffs: SegmentDiff[]; runId?: number; }
 export interface LearnedLink { a: string; b: string; similarity: number; weight: number; }
 export interface NarrationThought { concept: string; category: string; seconds: number; source?: string; }
@@ -131,7 +134,7 @@ export class Api {
   parseEvents(who: { personaId?: string; persona?: Persona }, day: DayPlan, text: string, hour: number | null, after: string | null): Observable<{ events: LifeEvent[]; notes: string[] }> {
     return this.http.post<{ events: LifeEvent[]; notes: string[] }>('/api/personas/parse-events', { ...who, day, text, hour, after });
   }
-  whatIf(who: { personaId?: string; persona?: Persona }, day: DayPlan, req: { text?: string; events?: LifeEvent[]; hour?: number | null; after?: string | null },
+  whatIf(who: { personaId?: string; persona?: Persona }, day: DayPlan, req: { text?: string; events?: LifeEvent[]; hour?: number | null; after?: string | null; baseDay?: DayPlan },
          seed: number, learnedLinks = false, record = true): Observable<WhatIf> {
     return this.http.post<WhatIf>('/api/personas/what-if' + (record ? '' : '?record=false'), { ...who, day, ...req, seed, learnedLinks });
   }

@@ -21,6 +21,7 @@ The first tab of the app. Pick a (fictional) person, set their world, and watch 
 - **Inner monologue:** the local model narrates a run (or one part of a day) in the first person, following the simulated thought sequence and grounded in a fact sheet about the persona so it cannot contradict who people are or when memories happened. A template narrator takes over when no model is available. Always labelled as illustrative.
 - **Learned associations:** the local embedding model links a persona's concepts that are unusually similar (e.g. *Planting the plum tree with Margaret* ↔ *Teaching Lily to plant beans*), adding about 30 links to the hand-written ones. Browse them in the persona panel; toggle them per run.
 - **Add something to their day (what-if):** type what happens, e.g. *"1 hr cardio at 6pm; a call from an old friend after dinner; missed breakfast"*. Choose when: from the text, at a set time, or after a chosen part of the day. The app runs the day with and without the change (same person, same seeds, averaged over 3 runs) and shows the effect part by part. Parts before the change stay identical; added parts are highlighted; changes within run-to-run variation are marked. After-effects fade over real hours: exercise calms for hours, bad news keeps resurfacing, a call leaves an afterglow, a missed meal leaves hunger until the next one. Rules handle the common cases (exercise, walks, meals, missed meals, coffee or none, calls, visits, naps, news, life events such as "lost his job"), and the local model interprets other wording into a validated event. Remove an event to re-run without it, or *Keep in their life* to save that version of the person and build on it.
+- **Remove or change parts of the day:** type *"football is cancelled"*, *"Sam can't make dinner"*, *"dinner alone"*, *"Priya joins the walk"*, *"move dinner to 21:00"*, *"the exam goes badly"* or *"football in the sunshine"*, or press × on a part to remove it. A cancelled part becomes time at home on their own (with a small "plans fell through" dip if it was social or exercise). A part that goes badly or well keeps coming back to mind for hours. Parts you edit by hand in the scene editor are marked; *Compare with the original day* shows what your edits did, and anything you add is compared against the original day too.
 - **History (SQLite):** every run (scene, comparison, day, what-if) is kept in a local database with its inputs and a summary. Click one in the *History* list to replay it; the same seeds give the same result, and narrations written for it come back too. Saved versions of personas appear under *Saved versions*.
 - Deep links for demos: `http://localhost:4200/?persona=maya&preset=0&compare=1&run` or `?persona=leo&day=0&run`.
 
@@ -72,7 +73,7 @@ If no model is reachable, the AI tab still answers offline from retrieved eviden
 ## Test
 
 ```bash
-cd backend && mvn test     # 55 tests: math vs closed forms, literature findings, RAG + REST API, personas, days, what-ifs
+cd backend && mvn test     # 59 tests: math vs closed forms, literature findings, RAG + REST API, personas, days, what-ifs
 cd frontend && npx ng build
 ```
 
